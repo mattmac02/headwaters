@@ -25,6 +25,17 @@ A real flood sends the household to the roof until it drains. Each
 household earns stars for time in band with a dry doorstep. Click a
 household tag to fly the camera there.
 
+## The mill, the reservoir, and valley harmony
+
+Below the beavers, on the east bank, stands the mill. Its wheel
+reads the real stream: starve the race and it barely creaks, feed
+it well and it turns steady, flood it and the paddles slap spray.
+The basin pond is the reservoir, with a carved staff gauge at its
+edge and a fill band to settle into. Light all four goals on the
+Valley Harmony tag, crops in band, mill turning steady, reservoir
+settled, doorsteps dry, and hold them together for a few seconds.
+There is no fail state. Keep playing after.
+
 ## How to play
 
 1. Pick a tool from the carved tags along the bottom.
@@ -49,6 +60,7 @@ household tag to fly the camera there.
 - **Sound tag:** recorded stream, rain, and birdsong, layered by flow
 - **Reset tag:** restore the valley as the spring found it
 - **Household tags:** fly the camera to that burrow
+- **Mill, reservoir and harmony tags:** fly to the mill, the basin, or the whole valley
 
 ## The water
 
@@ -60,7 +72,7 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-BUILD R3.2. Three Thirsts, all-Blender asset round, water colour robust by construction (teal depth gradient base, capped refraction detail, feathered shoreline). Static site, no build step. Open
+Mill, reservoir and valley harmony, all-Blender assets, ground and grass quality pass. Static site, no build step. Open
 `index.html` from any static host, or serve the folder locally. Every
 visible asset is generated in Blender; the generator scripts are in
 `assets-src/` and provenance is in `SOURCES.md`. Binary assets are

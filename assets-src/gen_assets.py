@@ -39,6 +39,31 @@ SOIL   = mat("SoilBrown",  (0.36, 0.24, 0.13), 0.97)
 WOOD   = mat("SignWood",   (0.42, 0.27, 0.14), 0.92)
 CATTAIL= mat("Cattail",    (0.36, 0.20, 0.09), 0.9)
 PETAL  = mat("Petal",      (1.0, 1.0, 1.0), 0.8, double=True)
+PLASTER= mat("Plaster",    (0.88, 0.79, 0.62), 0.94)
+TIMBER = mat("TimberDark", (0.34, 0.21, 0.11), 0.92)
+ROOFM  = mat("RoofShingle",(0.36, 0.17, 0.09), 0.95)
+STONE  = mat("StoneBase",  (0.45, 0.43, 0.40), 0.96)
+MILLWOOD=mat("MillWood",   (0.52, 0.36, 0.20), 0.9)
+SACKM  = mat("SackCloth",  (0.76, 0.66, 0.48), 0.98)
+IRON   = mat("IronBand",   (0.16, 0.15, 0.15), 0.6, metal=0.6)
+TEALM  = mat("GaugeTeal",  (0.10, 0.48, 0.44), 0.7)
+AMBERM = mat("GaugeAmber", (0.85, 0.55, 0.16), 0.7)
+SNOWM  = mat("Snow",       (0.82, 0.87, 0.95), 0.85)
+LEAFPILE=mat("LeafPile",   (0.58, 0.30, 0.10), 0.97)
+PEAM   = mat("PeaGreen",   (0.32, 0.58, 0.24), 0.9)
+TOMM   = mat("TomatoRed",  (0.78, 0.16, 0.10), 0.45)
+CABM   = mat("Cabbage",    (0.55, 0.72, 0.42), 0.9)
+def glow_mat():
+    if "WindowGlow" in MATS: return MATS["WindowGlow"]
+    m = mat("WindowGlow", (1.0, 0.72, 0.34), 0.4)
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    for key in ("Emission Color", "Emission"):
+        if key in bsdf.inputs:
+            bsdf.inputs[key].default_value = (1.0, 0.62, 0.26, 1.0); break
+    if "Emission Strength" in bsdf.inputs:
+        bsdf.inputs["Emission Strength"].default_value = 1.6
+    return m
+GLOW = glow_mat()
 
 def reset():
     bpy.ops.object.select_all(action='SELECT')
@@ -256,19 +281,23 @@ def build_grass():
     reset()
     verts, faces, colors = [], [], []
     r = random.Random(1234)
-    for i in range(11):
-        a = r.uniform(0, math.tau); rad = r.uniform(0, 0.20)
+    for i in range(17):
+        a = r.uniform(0, math.tau); rad = r.uniform(0, 0.26)
         ox, oy = math.cos(a)*rad, math.sin(a)*rad
-        h = r.uniform(0.42, 0.66)
+        h = r.uniform(0.5, 0.85)
         bv, bf = blade_verts_faces((ox, oy), r.uniform(0, math.tau), h,
-                                   r.uniform(0.10, 0.30), 0.027)
+                                   r.uniform(0.12, 0.38), 0.034)
         base = len(verts)
         verts.extend(bv)
         faces.extend(tuple(base+j for j in f) for f in bf)
-        dry = r.random() > 0.82
-        for s in range(4):
-            t = s/3
-            c = (0.9+0.5*t, 0.85+0.3*t, 0.45) if dry else (0.55+0.4*t, 0.75+0.45*t, 0.55+0.25*t)
+        dry = r.random() > 0.85
+        hue = r.uniform(-0.06, 0.1)
+        for sgi in range(4):
+            t = sgi/3
+            if dry:
+                c = (1.0+0.5*t, 0.9+0.4*t, 0.45+0.15*t)
+            else:
+                c = (0.58+0.55*t+hue, 0.82+0.6*t, 0.48+0.4*t)
             colors.extend([c, c])
     o = custom_mesh("GrassTuft", verts, faces)
     finish(o, GRASSM)
@@ -460,10 +489,287 @@ def build_stump():
     objs.append(finish(moss, MOSS, smooth=True, vcolor=lambda x,y,z: (0.9,1.1,0.85)))
     export("stump", objs)
 
-build_pine(); build_rock(); build_bush(); build_log(); build_grass()
-build_ridge(); build_apron(); build_soil()
-build_sign("Carrots", (0.85, 0.38, 0.10))
-build_sign("Pumpkins", (0.80, 0.42, 0.10))
-build_sign("Wheat", (0.85, 0.68, 0.30))
-build_reed(); build_flower(); build_stump()
-print("ALL ASSETS DONE")
+# ---------------------------------------------------------------- R4 mill
+def torus(name, major, minor, loc, rot=(0,0,0)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor,
+        major_segments=20, minor_segments=6, location=loc, rotation=rot)
+    o = bpy.context.active_object; o.name = name
+    return apply_transform(o)
+
+def build_mill():
+    reset(); objs = []
+    # stone base and plaster walls, footprint 4.6 x 3.8, wall top z=3.1
+    base = box("StoneBase", (4.9, 4.1, 0.9), (0, 0, 0.45)); jitter(base, 0.03, 71)
+    objs.append(finish(base, STONE, vcolor=shade_variation((0.45,0.43,0.40),(0.32,0.31,0.29),(0.58,0.56,0.52),0,0.9,7)))
+    walls = box("Walls", (4.6, 3.8, 2.3), (0, 0, 2.0))
+    objs.append(finish(walls, PLASTER, vcolor=shade_variation((0.88,0.79,0.62),(0.72,0.62,0.46),(0.96,0.88,0.72),0.9,3.1,3)))
+    # timber frame: corner posts, sill and top beams, diagonal braces
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p = box("Post", (0.24, 0.24, 2.35), (sx*2.22, sy*1.82, 2.0))
+            objs.append(finish(p, TIMBER))
+    for sy in (-1, 1):
+        for z in (0.98, 3.08):
+            b = box("Beam", (4.75, 0.22, 0.24), (0, sy*1.86, z))
+            objs.append(finish(b, TIMBER))
+        for sx in (-1.45, 0.0, 1.45):
+            p = box("Stud", (0.18, 0.14, 2.1), (sx, sy*1.92, 2.02))
+            objs.append(finish(p, TIMBER))
+    for sx in (-1, 1):
+        for z in (0.98, 3.08):
+            b = box("BeamSide", (0.22, 3.95, 0.24), (sx*2.32, 0, z))
+            objs.append(finish(b, TIMBER))
+    # gable ends (triangular prisms) under a steep roof, ridge along X
+    for sx in (-1, 1):
+        verts = [(0,-1.9,3.1),(0,1.9,3.1),(0,0,4.75)]
+        g = custom_mesh("Gable", verts, [(0,1,2)])
+        g.location.x = sx*2.28
+        apply_transform(g)
+        objs.append(finish(g, PLASTER))
+    # roof slabs with overhang, slight sag jitter on edges via vertex colour bands
+    roof_len, roof_w = 5.5, 2.58
+    ang = math.atan2(4.75-3.05, 2.15)
+    for sy in (-1, 1):
+        r = box("Roof", (roof_len, roof_w, 0.22),
+                (0, sy*1.13, 3.98), rot=(-sy*ang, 0, 0))
+        def roof_vc(x, y, z, sy=sy):
+            band = 0.82 + 0.28*abs(math.sin((y*sy)*4.2))
+            n = 0.9 + 0.18*abs(math.sin(x*3.1+sy))
+            return (band*n, band*n*0.96, band*n*0.92)
+        objs.append(finish(r, ROOFM, vcolor=roof_vc))
+    ridge = cylinder("RidgeBeam", 0.13, 0.13, 5.6, (0, 0, 4.82), verts=7, rot=(0, math.pi/2, 0))
+    objs.append(finish(ridge, TIMBER))
+    # chimney with cap
+    ch = box("Chimney", (0.62, 0.62, 1.7), (1.55, 0.55, 4.75)); jitter(ch, 0.02, 72)
+    objs.append(finish(ch, STONE))
+    cap = box("ChimneyCap", (0.85, 0.85, 0.16), (1.55, 0.55, 5.62))
+    objs.append(finish(cap, STONE))
+    # door on the -Y face (game +Z front after export), arched top via cylinder cap
+    door = box("Door", (0.95, 0.1, 1.75), (-1.15, -1.93, 1.72))
+    objs.append(finish(door, TIMBER, vcolor=lambda x,y,z: (0.75,0.72,0.7)))
+    lintel = box("DoorLintel", (1.25, 0.14, 0.22), (-1.15, -1.95, 2.68))
+    objs.append(finish(lintel, TIMBER))
+    knob = ico("Knob", 0.06, (-0.82, -2.02, 1.72), subdiv=1)
+    objs.append(finish(knob, IRON, smooth=True))
+    step = box("Step", (1.3, 0.55, 0.22), (-1.15, -2.25, 0.55))
+    objs.append(finish(step, STONE))
+    # glowing windows with cross frames, front and gable
+    def window(cx, cy, cz, rotz=0.0):
+        fr = box("WinFrame", (0.78, 0.1, 0.92), (cx, cy, cz), rot=(0,0,rotz))
+        objs.append(finish(fr, TIMBER))
+        gl = box("WinGlow", (0.62, 0.06, 0.76),
+                 (cx - math.sin(rotz)*0.04, cy - math.cos(rotz)*0.04 if rotz==0 else cy, cz), rot=(0,0,rotz))
+        objs.append(finish(gl, GLOW))
+        for dz in (0,):
+            bar = box("WinBar", (0.66, 0.05, 0.07), (cx, cy-0.07, cz+dz), rot=(0,0,rotz))
+            objs.append(finish(bar, TIMBER))
+        bar = box("WinBarV", (0.07, 0.05, 0.8), (cx, cy-0.07, cz), rot=(0,0,rotz))
+        objs.append(finish(bar, TIMBER))
+    window(0.85, -1.93, 2.15)
+    window(-2.32, 0.0, 2.2, rotz=math.pi/2)
+    # loft hatch on the wheel gable (+X)
+    hatch = box("Hatch", (0.1, 0.9, 1.0), (2.33, 0, 3.55))
+    objs.append(finish(hatch, MILLWOOD))
+    beam = box("HoistBeam", (1.15, 0.16, 0.18), (2.85, 0, 4.25))
+    objs.append(finish(beam, TIMBER))
+    export("mill", objs)
+
+def build_wheel():
+    reset(); objs = []
+    # axis along Blender X (game X), radius 1.9, width 0.72, pivot at hub
+    for sx in (-0.36, 0.36):
+        rim = torus("Rim", 1.78, 0.11, (sx, 0, 0), rot=(0, math.pi/2, 0))
+        objs.append(finish(rim, MILLWOOD, vcolor=lambda x,y,z: (0.9,0.88,0.85)))
+        rim2 = torus("RimInner", 1.18, 0.07, (sx, 0, 0), rot=(0, math.pi/2, 0))
+        objs.append(finish(rim2, MILLWOOD))
+    hub = cylinder("Hub", 0.30, 0.30, 1.5, (0,0,0), verts=10, rot=(0, math.pi/2, 0))
+    objs.append(finish(hub, TIMBER))
+    for sx in (-0.72, 0.72):
+        ring = torus("HubRing", 0.31, 0.045, (sx,0,0), rot=(0, math.pi/2, 0))
+        objs.append(finish(ring, IRON))
+    NP = 12
+    for k in range(NP):
+        a = k/NP*math.tau
+        cy, cz = math.cos(a), math.sin(a)
+        # paddle board spanning the width, tangent at rim
+        p = box("Paddle", (0.8, 0.58, 0.08), (0, cy*1.58, cz*1.58), rot=(a, 0, 0))
+        objs.append(finish(p, MILLWOOD,
+            vcolor=lambda x,y,z,k=k: (0.82+0.2*(k%3)/2, 0.8, 0.76)))
+        # spokes on both faces
+        for sx in (-0.36, 0.36):
+            sp = cylinder("Spoke", 0.055, 0.045, 1.72, (sx, cy*0.86, cz*0.86),
+                          verts=6, rot=(a+math.pi/2, 0, 0))
+            objs.append(finish(sp, TIMBER))
+    export("wheel", objs)
+
+def build_flume():
+    reset(); objs = []
+    # open wooden race, length 5.2 along Blender Y, slight built-in fall
+    for sx in (-0.42, 0.42):
+        side = box("FlumeSide", (0.1, 5.2, 0.5), (sx, 0, 0.32), rot=(0.045,0,0))
+        objs.append(finish(side, MILLWOOD))
+    bed = box("FlumeBed", (0.94, 5.2, 0.1), (0, 0, 0.1), rot=(0.045,0,0))
+    objs.append(finish(bed, MILLWOOD, vcolor=lambda x,y,z: (0.72,0.78,0.74)))
+    for fy in (-2.2, -0.7, 0.8, 2.2):
+        for sx in (-0.42, 0.42):
+            leg = box("FlumeLeg", (0.13, 0.13, 1.5), (sx, fy, -0.55))
+            objs.append(finish(leg, TIMBER))
+        cross = box("FlumeCross", (1.0, 0.12, 0.12), (0, fy, 0.02))
+        objs.append(finish(cross, TIMBER))
+    export("flume", objs)
+
+def build_sack():
+    reset(); objs = []
+    profile = [(0.02,0.0),(0.34,0.02),(0.44,0.28),(0.42,0.55),(0.30,0.78),(0.16,0.9),(0.20,1.0),(0.05,1.08)]
+    s = lathe("Sack", profile, 11, jitter_amt=0.05, seed=81)
+    objs.append(finish(s, SACKM, smooth=True,
+        vcolor=shade_variation((0.76,0.66,0.48),(0.55,0.46,0.32),(0.9,0.8,0.6),0,1.05,4)))
+    tie = torus("SackTie", 0.17, 0.035, (0,0,0.9))
+    objs.append(finish(tie, TIMBER))
+    export("sack", objs)
+
+def build_barrel():
+    reset(); objs = []
+    profile = [(0.30,0.0),(0.38,0.12),(0.44,0.45),(0.38,0.78),(0.30,0.9),(0.02,0.92)]
+    b = lathe("Barrel", profile, 12, jitter_amt=0.015, seed=82)
+    def stave_vc(x, y, z):
+        stave = 0.82 + 0.3*abs(math.sin(math.atan2(y,x)*6))
+        return (stave, stave*0.96, stave*0.9)
+    objs.append(finish(b, MILLWOOD, smooth=True, vcolor=stave_vc))
+    for z in (0.16, 0.45, 0.74):
+        hoop = torus("Hoop", 0.405 if z==0.45 else 0.375, 0.03, (0,0,z))
+        objs.append(finish(hoop, IRON))
+    export("barrel", objs)
+
+def build_gauge():
+    reset(); objs = []
+    # reservoir staff gauge: post, notched board, painted target band
+    post = box("GaugePost", (0.22, 0.22, 2.6), (0, 0.14, 1.3))
+    objs.append(finish(post, TIMBER))
+    board = box("GaugeBoard", (0.62, 0.09, 2.3), (0, 0, 1.45))
+    objs.append(finish(board, MILLWOOD, vcolor=lambda x,y,z: (1.12,1.05,0.95)))
+    # teal target band between z 1.05 and 1.75, amber above it
+    band = box("GaugeBand", (0.5, 0.04, 0.7), (0, -0.06, 1.4))
+    objs.append(finish(band, TEALM))
+    warn = box("GaugeWarn", (0.5, 0.04, 0.55), (0, -0.06, 2.02))
+    objs.append(finish(warn, AMBERM))
+    for i in range(9):
+        z = 0.45 + i*0.24
+        tick = box("GaugeTick", (0.34 if i%2==0 else 0.22, 0.04, 0.045), (-0.08, -0.07, z))
+        objs.append(finish(tick, CREAM))
+    cap = box("GaugeCap", (0.8, 0.3, 0.12), (0, 0.02, 2.68), rot=(0.18,0,0))
+    objs.append(finish(cap, ROOFM))
+    foot = ico("GaugeFoot", 0.5, (0, 0.1, 0.08), scale=(1,0.8,0.35), subdiv=1)
+    jitter(foot, 0.04, 83)
+    objs.append(finish(foot, STONE))
+    export("gauge", objs)
+
+def build_float():
+    reset(); objs = []
+    buoy = ico("Float", 0.30, (0,0,0), scale=(1,1,0.72), subdiv=2)
+    objs.append(finish(buoy, AMBERM, smooth=True))
+    stripe = torus("FloatStripe", 0.29, 0.05, (0,0,0.02))
+    objs.append(finish(stripe, CREAM))
+    export("gauge-float", objs)
+
+# ---------------------------------------------------------------- R5 crops
+def build_pea():
+    reset(); objs = []
+    # crossed-stick trellis with vine blobs and hanging pods
+    for sx in (-0.34, 0.34):
+        for lean in (-0.32, 0.32):
+            st = cylinder("Stick", 0.035, 0.025, 1.7, (sx, 0, 0.8), verts=6, rot=(lean, 0, sx*0.5))
+            objs.append(finish(st, BARK))
+    bar = cylinder("TrellisBar", 0.03, 0.03, 1.0, (0, 0, 1.42), verts=6, rot=(0, math.pi/2, 0))
+    objs.append(finish(bar, BARK))
+    r = random.Random(91)
+    for i in range(7):
+        b = ico(f"Vine{i}", r.uniform(0.24,0.36),
+                (r.uniform(-0.4,0.4), r.uniform(-0.16,0.16), r.uniform(0.45,1.35)),
+                scale=(1,0.75,0.9), subdiv=1)
+        jitter(b, 0.04, 90+i)
+        objs.append(finish(b, LEAF, vcolor=shade_variation((0.20,0.42,0.14),(0.12,0.3,0.09),(0.4,0.62,0.24),0.2,1.5,i)))
+    for i in range(9):
+        pod = ico(f"Pod{i}", 0.16, (r.uniform(-0.45,0.45), r.uniform(-0.24,0.05), r.uniform(0.5,1.3)),
+                  scale=(0.32,0.32,1.0), subdiv=1)
+        objs.append(finish(pod, PEAM, smooth=True))
+    for i in range(4):
+        fl = ico(f"PeaFlower{i}", 0.07, (r.uniform(-0.4,0.4), -0.2, r.uniform(0.8,1.4)), subdiv=1)
+        objs.append(finish(fl, PETAL, smooth=True, vcolor=lambda x,y,z: (0.95,0.9,0.95)))
+    export("pea", objs)
+
+def build_tomato():
+    reset(); objs = []
+    stake = cylinder("Stake", 0.04, 0.03, 1.8, (0.1, 0.1, 0.85), verts=6, rot=(0.06,0.05,0))
+    objs.append(finish(stake, BARK))
+    r = random.Random(93)
+    for i in range(6):
+        b = ico(f"TomBush{i}", r.uniform(0.3,0.44),
+                (r.uniform(-0.3,0.3), r.uniform(-0.28,0.28), r.uniform(0.4,1.25)),
+                scale=(1,1,0.9), subdiv=1)
+        jitter(b, 0.05, 95+i)
+        objs.append(finish(b, LEAF, vcolor=shade_variation((0.20,0.42,0.14),(0.1,0.26,0.08),(0.36,0.58,0.2),0.1,1.5,i*2)))
+    for i in range(10):
+        a = r.uniform(0, math.tau); rad = r.uniform(0.3,0.5)
+        t = ico(f"Tomato{i}", r.uniform(0.1,0.14),
+                (math.cos(a)*rad, math.sin(a)*rad, r.uniform(0.35,1.25)), subdiv=2)
+        objs.append(finish(t, TOMM, smooth=True,
+            vcolor=lambda x,y,z: (1.0,0.92,0.9)))
+    export("tomato", objs)
+
+def build_cabbage():
+    reset(); objs = []
+    r = random.Random(97)
+    for i in range(7):
+        a = i/7*math.tau
+        leaf = ico(f"CabLeaf{i}", 0.34, (math.cos(a)*0.3, math.sin(a)*0.3, 0.16),
+                   scale=(1,1,0.42), subdiv=1)
+        jitter(leaf, 0.03, 100+i)
+        objs.append(finish(leaf, CABM, smooth=True,
+            vcolor=shade_variation((0.55,0.72,0.42),(0.3,0.48,0.26),(0.72,0.85,0.55),0,0.35,i)))
+    core = ico("CabCore", 0.34, (0,0,0.3), scale=(1,1,0.82), subdiv=2)
+    objs.append(finish(core, CABM, smooth=True,
+        vcolor=shade_variation((0.55,0.72,0.42),(0.34,0.52,0.28),(0.68,0.82,0.5),0.05,0.6,2)))
+    export("cabbage", objs)
+
+def build_snowdrift():
+    reset(); objs = []
+    for i,(x,y,s) in enumerate([(0,0,1.0),(0.8,0.25,0.62),(-0.75,0.3,0.55),(0.25,-0.55,0.5)]):
+        d = ico(f"Drift{i}", 0.9*s, (x,y,0.08*s), scale=(1.3,1,0.26), subdiv=2)
+        jitter(d, 0.03, 110+i, axes=(1,1,0.4))
+        objs.append(finish(d, SNOWM, smooth=True,
+            vcolor=shade_variation((0.92,0.95,0.99),(0.72,0.8,0.92),(1.0,1.0,1.02),0,0.45,i)))
+    export("snowdrift", objs)
+
+def build_leafpile():
+    reset(); objs = []
+    r = random.Random(113)
+    for i,(x,y,s) in enumerate([(0,0,1.0),(0.7,0.2,0.6),(-0.65,0.25,0.55)]):
+        d = ico(f"LeafPile{i}", 0.85*s, (x,y,0.06*s), scale=(1.35,1,0.22), subdiv=2)
+        jitter(d, 0.07, 115+i, axes=(1,1,0.5))
+        def pile_vc(x,y,z,i=i):
+            n = 0.75 + 0.5*abs(math.sin(x*9+i*3)*math.cos(y*11))
+            return (n, n*(0.62+0.2*abs(math.sin(x*5))), n*0.34)
+        objs.append(finish(d, LEAFPILE, smooth=True, vcolor=pile_vc))
+    export("leafpile", objs)
+
+if "grass" in sys.argv:
+    build_grass()
+    print("GRASS DONE")
+elif "r45" in sys.argv:
+    build_mill(); build_wheel(); build_flume(); build_sack(); build_barrel()
+    build_gauge(); build_float()
+    build_pea(); build_tomato(); build_cabbage()
+    build_snowdrift(); build_leafpile()
+    build_sign("Peas", (0.35, 0.62, 0.28))
+    build_sign("Tomatoes", (0.80, 0.20, 0.12))
+    build_sign("Cabbage", (0.55, 0.72, 0.42))
+    print("R45 ASSETS DONE")
+else:
+    build_pine(); build_rock(); build_bush(); build_log(); build_grass()
+    build_ridge(); build_apron(); build_soil()
+    build_sign("Carrots", (0.85, 0.38, 0.10))
+    build_sign("Pumpkins", (0.80, 0.42, 0.10))
+    build_sign("Wheat", (0.85, 0.68, 0.30))
+    build_reed(); build_flower(); build_stump()
+    print("ALL ASSETS DONE")

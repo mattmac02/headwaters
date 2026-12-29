@@ -118,6 +118,7 @@ HOUSEHOLDS.forEach(function(H){
     var sz=H.patch.z+Math.cos(H.yaw)*(PATCH_RZ+0.9)+Math.sin(H.yaw)*(PATCH_RX-0.4);
     root.position.set(sx,terrainAt(sx,sz),sz);
     root.rotation.y=H.yaw;
+    H.signMesh=root;
     H.group.add(root);
   },undefined,function(e){console.warn("sign",e);});
 });
@@ -137,12 +138,28 @@ function prepMeshes(root,shadow){
   return root;
 }
 // instanced crop: one InstancedMesh per GLB submesh, shared matrices
-function instancedFrom(root,count){
+function instancedFrom(root,count,swayAmp){
   var meshes=[];
   root.updateMatrixWorld(true);
   root.traverse(function(o){
     if(!o.isMesh)return;
-    var im=new THREE.InstancedMesh(o.geometry,o.material.clone(),count);
+    var mat=o.material.clone();
+    if(swayAmp&&typeof grassUniforms!=="undefined"){
+      mat.onBeforeCompile=function(sh){
+        sh.uniforms.uTime=grassUniforms.uTime;
+        sh.uniforms.uWind=grassUniforms.uWind;
+        sh.vertexShader="uniform float uTime;uniform vec2 uWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",
+          "#include <begin_vertex>\n"+
+          "#ifdef USE_INSTANCING\n"+
+          " vec2 ipos=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);\n"+
+          " float gph=dot(ipos,uWind)*0.32-uTime*2.3;\n"+
+          " float gust=(0.55+0.45*sin(gph))*(0.7+0.3*sin(gph*0.37+1.7));\n"+
+          " float bend=pow(max(position.y,0.0),1.6)*"+swayAmp.toFixed(3)+"*(gust+sin(uTime*2.7+ipos.x*2.1)*0.15);\n"+
+          " transformed.x+=uWind.x*bend;transformed.z+=uWind.y*bend;\n"+
+          "#endif");
+      };
+    }
+    var im=new THREE.InstancedMesh(o.geometry,mat,count);
     im.castShadow=true;im.receiveShadow=true;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     im.userData.local=o.matrixWorld.clone();im.userData.keep=true;im.frustumCulled=false;
@@ -181,7 +198,7 @@ HOUSEHOLDS.forEach(function(H){
   }).catch(function(e){console.warn(H.animal,e);});
 
   loadGLB(H.id==="carrots"?"carrot":H.id==="pumpkins"?"pumpkin":"wheat").then(function(root){
-    H.cropMeshes=instancedFrom(root,H.crops.length);
+    H.cropMeshes=instancedFrom(root,H.crops.length,0.05);
     H.cropMeshes.forEach(function(im){H.group.add(im);});
     updateCropInstances(H,true);
   }).catch(function(e){console.warn(H.id,e);});
@@ -307,7 +324,9 @@ HOUSEHOLDS.forEach(function(H){
   b.style.display="block";
   hhWrap.appendChild(b);
   H.el={root:b,state:b.querySelector(".hh-state"),fill:b.querySelector(".hh-fill"),
-        stars:b.querySelector(".hh-stars"),harvest:b.querySelector(".hh-harvest")};
+        stars:b.querySelector(".hh-stars"),harvest:b.querySelector(".hh-harvest"),
+        name:b.querySelector(".hh-name"),who:b.querySelector(".hh-who"),
+        dot:b.querySelector(".hh-dot"),band:b.querySelector(".hh-band")};
   b.addEventListener("click",function(){
     camGoal={tx:(H.burrow.x+H.patch.x)/2,tz:(H.burrow.z+H.patch.z)/2,
              ty:H.terrace+0.6,dist:26};
@@ -456,7 +475,8 @@ function updateHousehold(H,dt,time){
   var chX=H.burrow.x+1.35*ca2-0.5*sa2, chZ=H.burrow.z-1.35*sa2-0.5*ca2;
   H.smoke.forEach(function(s){
     var t=(time*0.09+s.phase)%1;
-    s.sp.position.set(chX+t*1.7,H.terrace+3.15+t*2.6,chZ+t*0.5);
+    var wind=window.__wind||{x:0.8,z:0.35};
+    s.sp.position.set(chX+wind.x*t*3.2,H.terrace+3.15+t*2.6,chZ+wind.z*t*3.2);
     var sc=0.55+t*1.7;s.sp.scale.set(sc,sc,1);
     s.sp.material.opacity=0.2*(1-t)*(rainFade>0.5?0.4:1);
   });
@@ -487,7 +507,7 @@ function refreshHUD(){
 var hhClock=performance.now(),hhAcc=0,hhHud=0,hhCrop=0;
 function thirstsLoop(now){
   requestAnimationFrame(thirstsLoop);
-  var dt=Math.min((now-hhClock)/1000,0.05);hhClock=now;
+  var dt=Math.max(0,Math.min((now-hhClock)/1000,0.05));hhClock=now;
   var time=now/1000;
   if(camGoal){
     var k=1-Math.exp(-dt*2.2);
@@ -530,6 +550,7 @@ window.__thirsts={
         cropsLoaded:H.cropMeshes.length>0};
     });
   },
+  tick:function(dt){HOUSEHOLDS.forEach(function(H){updateHousehold(H,dt,performance.now()/1000);});refreshHUD();},
   focus:function(i){
     var H=HOUSEHOLDS[i];
     camGoal={tx:(H.burrow.x+H.patch.x)/2,tz:(H.burrow.z+H.patch.z)/2,

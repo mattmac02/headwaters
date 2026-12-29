@@ -439,7 +439,7 @@ function updateAudio(){
   audio.stream.gain.setTargetAtTime(0.05+energy*0.34,t,0.4);
   if(audio.stream._src)audio.stream._src.playbackRate.setTargetAtTime(0.82+energy*0.32,t,0.6);
   audio.rain.gain.setTargetAtTime(rainFade*0.5,t,0.5);
-  audio.birds.gain.setTargetAtTime(0.10*(1-rainFade),t,0.8);
+  audio.birds.gain.setTargetAtTime((window.__birdBase==null?0.10:window.__birdBase)*(1-rainFade),t,0.8);
 }
 
 // ---------- main loop ----------
@@ -457,8 +457,8 @@ function animate(){
     // rain lifecycle
     if(rainLeft>0){rainLeft-=dt;if(rainLeft<=0)rainBtn.classList.remove("on");}
     rainFade=clamp(rainFade+((rainLeft>0?1:0)-rainFade)*dt*0.55,0,1);
-    scene.fog.density=0.0042+rainFade*0.006;
-    sun.intensity=2.5-rainFade*1.0;
+    scene.fog.density=(window.__fogBase||0.0042)+rainFade*0.006;
+    sun.intensity=(window.__sunBase||2.5)-rainFade*1.0;
 
     // held brush keeps sculpting
     if(sculpting&&hoverPoint)sculptAt(hoverPoint.x,hoverPoint.z,dt);
@@ -589,5 +589,6 @@ window.__headwaters={
   setTime:function(t){window.__hwFreezeTime=(t==null?null:t);},
   time:function(){return waterUniforms.uTime.value;},
   setCam:function(o){Object.assign(cam,o);applyCam();},
-  stats:function(){return {build:window.HW_BUILD,water:window.__hwWater,volume:totalVolume,flow:flowMetric,springQ:springQ,fps:fps,lowpower:LOWPOWER,perf:{frame:Math.round(perf.frame),sim:Math.round(perf.sim*10)/10,render:Math.round(perf.render),frames:perf.frames}};}
+  grid:function(){return{d:d,h:h,wet:wet,velX:velX,velZ:velZ,N:N,CELL:CELL};},
+  stats:function(){return {build:window.HW_BUILD,draws:renderer.info.render.calls,tris:renderer.info.render.triangles,water:window.__hwWater,volume:totalVolume,flow:flowMetric,springQ:springQ,fps:fps,lowpower:LOWPOWER,perf:{frame:Math.round(perf.frame),sim:Math.round(perf.sim*10)/10,render:Math.round(perf.render),frames:perf.frames}};}
 };

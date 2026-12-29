@@ -7,8 +7,8 @@
 <link rel="icon" href="data:," />
 <title>Headwaters</title>
 <script>
-window.HW_BUILD="R3.3";
-window.HW_ASSET_V="r33-20261229";
+window.HW_BUILD="R4";
+window.HW_ASSET_V="r4-20261229";
 window.hwAsset=function(path){
   if(!path||path.indexOf("data:")===0||path.indexOf("http")===0)return path;
   return path+(path.indexOf("?")>=0?"&":"?")+"v="+window.HW_ASSET_V;
@@ -254,6 +254,50 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
 }
 @media (prefers-reduced-motion:reduce){#chapter{transition:none}}
 
+
+/* ---- mill, reservoir, harmony tags: right column, same carved language ---- */
+#valleyTags{right:18px;top:132px;display:flex;flex-direction:column;gap:9px;z-index:10}
+.vt{position:relative;width:214px;padding:10px 14px 11px;cursor:pointer;text-align:left;
+  border-radius:9px 15px 10px 16px/14px 10px 15px 11px;color:var(--parchment);
+  font-family:"Zilla Slab",Georgia,serif;transform:rotate(var(--tilt,0deg));
+  transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.vt:hover{transform:rotate(0deg) translateX(-4px)}
+.vt:focus-visible{outline:2px dashed var(--teal-bright);outline-offset:3px}
+.vt:nth-child(1){--tilt:1.1deg}.vt:nth-child(2){--tilt:-.8deg}
+.vt:nth-child(3){--tilt:.7deg}.vt:nth-child(4){--tilt:-1.2deg}
+.vt .vt-top{display:flex;align-items:baseline;gap:7px}
+.vt .vt-dot{width:11px;height:11px;border-radius:50% 46% 52% 48%;align-self:center;flex:none;
+  box-shadow:inset 0 -2px 3px rgba(0,0,0,.4),0 1px 0 rgba(255,232,190,.35)}
+.vt .vt-name{font-size:17px;font-weight:600;color:var(--cream);text-shadow:0 1.5px 0 rgba(20,12,5,.75)}
+.vt .vt-who{font-style:italic;font-size:12.5px;opacity:.85;white-space:nowrap}
+.vt .vt-state{display:block;font-style:italic;font-size:13.5px;margin:2px 0 6px;color:var(--parchment)}
+.vt .vt-state.good{color:var(--teal-bright)}
+.vt .vt-state.warn{color:#ffd9a0}
+.vt .vt-bar{display:block;position:relative;height:9px;border-radius:5px;border:1px solid rgba(15,9,3,.8);
+  background:linear-gradient(180deg,rgba(12,8,3,.85),rgba(38,25,13,.9));
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+.vt .vt-band{position:absolute;top:0;bottom:0;background:rgba(143,224,205,.34);
+  border-left:1px dashed rgba(143,224,205,.8);border-right:1px dashed rgba(143,224,205,.8)}
+.vt .vt-fill{position:absolute;top:0;bottom:0;left:0;border-radius:5px 0 0 5px;
+  background:linear-gradient(90deg,#3fae9c,#8fe0cd);transition:width .6s}
+.vt .goal{display:flex;align-items:center;gap:8px;font-size:13.5px;font-style:italic;
+  padding:1.5px 0;color:rgba(243,229,195,.55);transition:color .5s}
+.vt .goal i{width:9px;height:9px;border-radius:50%;flex:none;font-style:normal;
+  background:rgba(243,229,195,.18);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);transition:background .5s,box-shadow .5s}
+.vt .goal.lit{color:var(--cream)}
+.vt .goal.lit i{background:var(--amber);box-shadow:0 0 9px rgba(232,163,61,.8)}
+.vt.glow{animation:tagGlow 1.6s ease-in-out infinite alternate}
+@keyframes tagGlow{from{box-shadow:0 14px 34px rgba(5,12,9,.55),0 0 0 rgba(232,163,61,0)}
+  to{box-shadow:0 14px 34px rgba(5,12,9,.55),0 0 26px rgba(232,163,61,.55)}}
+@media (max-width:760px){
+  #valleyTags{right:8px;top:96px;gap:5px}
+  .vt{width:142px;padding:6px 10px 7px}
+  .vt .vt-who{display:none}
+  .vt .vt-name{font-size:14.5px}.vt .vt-state{font-size:12px;margin-bottom:4px}
+  .vt .goal{font-size:11px;padding:0}
+}
+@media (prefers-reduced-motion:reduce){.vt.glow{animation:none}}
+
 #credits{right:16px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   font-style:italic;font-size:11.5px;color:rgba(243,229,195,.6);pointer-events:none;
   text-shadow:0 1px 6px rgba(10,20,16,.85)}
@@ -261,9 +305,10 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   padding:12px 16px;border-radius:10px;font-size:14px;line-height:1.5}
 
 @media (max-width:1080px){
-  .tool{width:58px;font-size:13.5px}.tool svg{width:24px;height:24px}
-  #sluice{width:164px}#brushPlank{width:136px}
-  .discs .tool{width:52px}
+  .tool{width:50px;font-size:13px}.tool svg{width:22px;height:22px}
+  #sluice{width:142px}#brushPlank{width:118px}
+  .discs .tool{width:46px}
+  #bar{gap:6px}
   #title h1{font-size:42px}
 }
 @media (max-width:760px){
@@ -276,6 +321,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   #flowState .tide{width:104px}
   #flowSub{font-size:11px}
   
+
 #credits{display:none}
   #bar{flex-wrap:wrap;justify-content:center;width:calc(100vw - 10px);gap:6px;
     bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -314,7 +360,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   <div class="tide"></div>
   <div id="flowSub"></div>
   <div><span id="warnTag" class="wood">mind the flood</span></div>
-  <div><span id="buildStamp" class="wood">BUILD R3.3</span></div>
+  <div><span id="buildStamp" class="wood">BUILD R4</span></div>
 </div>
 
 <div class="hud" id="chapter">
@@ -325,6 +371,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   </div>
 </div>
 <div class="hud" id="households" role="group" aria-label="Households"></div>
+<div class="hud" id="valleyTags" role="group" aria-label="Mill, reservoir and valley goals"></div>
 <div class="hud wood" id="hint">
   <b>Dig</b> a channel and watch the spring find it. Right-drag orbits, scroll zooms.
 </div>
@@ -359,7 +406,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.4a7.6 7.6 0 1 1-7.2 5l2.3.8A5.3 5.3 0 1 0 12 6.7v3.6L7.4 5.7 12 1.4Z"/></svg><span class="lbl">Reset</span></button>
   </div>
 </div>
-<div class="hud" id="credits">Every visible asset generated in Blender · stream, rain and bird recordings CC0 · Zilla Slab OFL</div>
+<div class="hud" id="credits">Every visible asset generated in Blender · stream, rain and bird recordings CC0 · mill creak synthesized · Zilla Slab OFL</div>
 <div id="err"></div>
 
 <script>
@@ -500,9 +547,9 @@ window.addEventListener("error",function(e){
 window.addEventListener("DOMContentLoaded",function(){
   // staged load with yields between chunks: first paint and the HUD
   // never wait on simulation warmup, terrain building or shader compiles
-  window.__patchSpots=[[-8.4,12.4,4.6],[-12.4,14.8,5.2],[11.6,-3.0,4.6],[15.4,-4.8,5.2],[-12.0,-13.6,4.6],[-15.8,-16.0,5.2]];
+  window.__patchSpots=[[-8.4,12.4,4.6],[-12.4,14.8,5.2],[11.6,-3.0,4.6],[15.4,-4.8,5.2],[-12.0,-13.6,4.6],[-15.8,-16.0,5.2],[10.6,5.0,5.6],[7.7,5.0,3.4],[4.2,14.6,3.2]];
   var files=["assets/three.min.js","assets/hw-1-sim.js","assets/hw-2-scene.js",
-             "assets/hw-3-water.js","assets/hw-5-play.js","assets/hw-4-dress.js","assets/hw-6-thirsts.js"]
+             "assets/hw-3-water.js","assets/hw-5-play.js","assets/hw-4-dress.js","assets/hw-6-thirsts.js","assets/hw-7-mill.js"]
              .map(function(f){return window.hwAsset(f);});
   var i=0;
   function next(){
