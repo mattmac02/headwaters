@@ -1,2 +1,67 @@
-# headwaters
-A cozy water-physics browser game: dig channels and dam a spring to water three animal burrow households
+# Headwaters
+
+A cozy water-physics browser game. A spring feeds a little golden-hour
+valley, and you dig channels, raise earth, and dam the flow with boulders
+and logs to route the water where it is needed.
+
+Play: https://mattmac02.github.io/headwaters/
+
+## Chapter One: Three Thirsts
+
+Three animal households share the one spring, and each crop thirsts
+differently:
+
+- **Rabbits, low in the valley, grow carrots.** They want frequent shallow
+  watering, are easy to reach, and flood first.
+- **Beavers, mid-slope, grow pumpkins.** They want a deep soaking, then
+  dry spells. Dam and sluice rhythm works best.
+- **Mice, high above the stream, grow wheat.** They want barely a trickle,
+  but getting water up there takes a pooled, patient bleed across.
+
+Crops wilt pale when thirsty, perk up in their moisture band, and droop
+yellow when waterlogged. Soil darkens as it saturates, harvest baskets
+fill while a patch stays in band, and water at a doorstep brings sandbags.
+A real flood sends the household to the roof until it drains. Each
+household earns stars for time in band with a dry doorstep. Click a
+household tag to fly the camera there.
+
+## How to play
+
+1. Pick a tool from the carved tags along the bottom.
+2. Drag on the valley to dig a channel or raise earth. Watch the spring
+   find your channel, pool behind your dam, and spill at the lowest point.
+   Leaks erode, so a small breach can widen if you ignore it.
+3. Split the flow between the three patches. Water that helps one
+   household can drown another, so mind the flood.
+4. Use the sluice to set spring flow, and call a rain burst when you want
+   to test your banks.
+
+## Controls
+
+- **1 to 5:** Look, Dig, Raise, Rock, Log
+- **Drag:** use the selected tool on the valley
+- **Right-drag:** orbit the camera
+- **Scroll:** zoom
+- **W A S D or arrow keys:** pan
+- **Space:** rain burst
+- **[ and ]:** brush size
+- **Sliders:** spring flow and brush size
+- **Sound tag:** recorded stream, rain, and birdsong, layered by flow
+- **Reset tag:** restore the valley as the spring found it
+- **Household tags:** fly the camera to that burrow
+
+## The water
+
+A 128 by 128 shallow-water grid simulation with momentum runs under a
+smooth Three.js surface: screen-space refraction, depth-based colour,
+fresnel, flow-advected detail and foam, shear whitewater, caustics, sun
+glints, rain rings, spray, and bubbles. Pooling, spillover, and erosion
+all come out of the simulation, not scripts.
+
+## Build
+
+BUILD R3: Three Thirsts. Static site, no build step. Open `index.html`
+from any static host, or serve the folder locally. Asset provenance and
+licenses are in `SOURCES.md`. The game is unchanged from the R3 build;
+binary assets are packaged as data URIs and text glTF for GitHub Pages,
+as noted in `SOURCES.md`.
