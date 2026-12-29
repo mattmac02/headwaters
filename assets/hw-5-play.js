@@ -217,27 +217,29 @@ function raiseBump(px,pz,radius,height,elongate,angle){
   }
   terrainDirty=true;
 }
+function cloneTemplate(name){
+  var tpl=window.__templates&&window.__templates[name];
+  if(!tpl)return null;
+  var root=tpl.clone(true);
+  root.traverse(function(o){
+    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+  });
+  return root;
+}
 function placeRock(px,pz){
   if(placedPieces.length>70)return;
   var y=terrainAt(px,pz);
   raiseBump(px,pz,1.25,0.95,0,0);
-  var mesh;
-  if(typeof rockGeoCache!=="undefined"&&rockGeoCache){
-    mesh=new THREE.Mesh(rockGeoCache,MAT.rock);
-    var s=1.5+rnd()*0.7;mesh.scale.set(s,s*0.95,s);
-  }else{
-    mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85,1),
-      typeof MAT!=="undefined"?MAT.rock:new THREE.MeshStandardMaterial({color:0x7d7a6e,roughness:0.95}));
+  var mesh=cloneTemplate("rock");
+  if(mesh){
+    var s=1.9+rnd()*0.8;
+    mesh.scale.set(s,s*1.05,s);
+    mesh.position.set(px,y+0.05,pz);
+    mesh.rotation.y=rnd()*6.28;
+    scene.add(mesh);placedPieces.push(mesh);
   }
-  mesh.position.set(px,y+0.28,pz);
-  mesh.rotation.y=rnd()*6.28;
-  mesh.castShadow=true;mesh.receiveShadow=true;
-  scene.add(mesh);placedPieces.push(mesh);
   splash(px,y+0.6,pz,14);
 }
-var logGeo=new THREE.CylinderGeometry(0.34,0.38,3.6,12,1);
-logGeo.rotateZ(Math.PI/2);
-var logEndMat=new THREE.MeshStandardMaterial({color:0xc8a878,roughness:0.9});
 function placeLog(px,pz){
   if(placedPieces.length>70)return;
   var y=terrainAt(px,pz);
@@ -247,11 +249,14 @@ function placeLog(px,pz){
   var angle=Math.atan2(gz,gx)+Math.PI/2;
   if(Math.hypot(gx,gz)<0.05)angle=cam.yaw+Math.PI/2;
   raiseBump(px,pz,0.62,0.62,1.55,angle);
-  var mesh=new THREE.Mesh(logGeo,[typeof MAT!=="undefined"?MAT.bark:logEndMat,logEndMat,logEndMat]);
-  mesh.position.set(px,y+0.34,pz);
-  mesh.rotation.y=-angle;
-  mesh.castShadow=true;mesh.receiveShadow=true;
-  scene.add(mesh);placedPieces.push(mesh);
+  var mesh=cloneTemplate("log");
+  if(mesh){
+    // Blender log axis runs along Z, length 2.6: scale to a 3.6m dam log
+    mesh.scale.set(1.15,1.15,1.38);
+    mesh.position.set(px,y+0.02,pz);
+    mesh.rotation.y=-angle+Math.PI/2;
+    scene.add(mesh);placedPieces.push(mesh);
+  }
   splash(px,y+0.5,pz,10);
 }
 function splash(x,y,z,count){
