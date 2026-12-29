@@ -55,7 +55,7 @@ var waterMat=new THREE.ShaderMaterial({
     " vDepth=s.g;vVel=s.ba;",
     " vec3 p=position;",
     " float y=s.r+s.g;",
-    " y-= (1.0-smoothstep(0.0,0.045,s.g))*0.09;",          // tuck the feather edge under the shore
+    " y-= (1.0-smoothstep(0.0,0.13,s.g))*0.06;",           // tuck the feather edge under the shore, wide and gentle
     // gentle Gerstner-style chop on calm pools only; sim height stays authoritative
     " float calm=smoothstep(0.55,0.12,length(s.ba))*smoothstep(0.18,0.5,s.g);",
     " float chopAmp=0.011*(0.55+uRain*1.5)*calm;",
@@ -100,6 +100,7 @@ var waterMat=new THREE.ShaderMaterial({
     " return col;}",
     "void main(){",
     " vec4 simF=simBilinearF(vUv);",
+    " float depthSoft=(simF.g+simBilinearF(vUv+vec2(0.008,0.0)).g+simBilinearF(vUv-vec2(0.008,0.0)).g+simBilinearF(vUv+vec2(0.0,0.008)).g+simBilinearF(vUv-vec2(0.0,0.008)).g)*0.2;", // blurred depth: shoreline mask must not trace sim cells
     " float depth=simF.g;",
     " if(depth<0.003)discard;",
     " vec2 velF=simF.ba;",
@@ -141,18 +142,18 @@ var waterMat=new THREE.ShaderMaterial({
     // Offset strength from water IOR 1.33: bend factor (1 - 1/1.33) = 0.248.
     " vec2 suv=gl_FragCoord.xy/uRes;",
     " vec2 refrOff=N.xz*clamp(depth*0.8,0.0,0.6)*0.34*0.248;",
-    " vec3 fallback=mix(vec3(0.10,0.28,0.24),vec3(0.015,0.13,0.16),clamp(depth*1.4,0.0,1.0));",
+    " vec3 fallback=mix(vec3(0.05,0.22,0.19),vec3(0.008,0.10,0.13),clamp(depth*1.4,0.0,1.0));",
     " vec3 behind=uRefract>0.5?texture2D(uScene,clamp(suv+refrOff,0.001,0.999)).rgb:fallback;",
     " if(!(behind.r>=0.0)||!(behind.g>=0.0)||!(behind.b>=0.0))behind=fallback;", // NaN guard: degrade to coloured water, never white
     " behind=min(behind,vec3(3.0));",
     // depth absorption: clear shallows to deep teal
     " vec3 absorb=exp(-depth*vec3(2.3,1.0,0.62));",
-    " vec3 scatter=mix(vec3(0.02,0.30,0.27),vec3(0.004,0.11,0.15),clamp(depth*0.7,0.0,1.0));",
+    " vec3 scatter=mix(vec3(0.012,0.25,0.23),vec3(0.003,0.10,0.14),clamp(depth*0.7,0.0,1.0));",
     " vec3 body=behind*absorb+scatter*(1.0-absorb)*1.15;",
     // fresnel sky reflection, F0 from IOR 1.33: ((1.33-1)/(1.33+1))^2 = 0.0204
     " vec3 R=reflect(-V,N);R.y=abs(R.y);",
     " float fres=0.0204+0.9796*pow(1.0-max(dot(V,N),0.0),5.0);",
-    " vec3 col=mix(body,skyColor(R)*vec3(0.82,0.9,0.95),clamp(fres*0.8,0.0,0.42));",
+    " vec3 col=mix(body,skyColor(R)*vec3(0.82,0.9,0.95),clamp(fres*0.7,0.0,0.34));",
     // subsurface wrap: backlit crests and thin fast sheets glow teal-green
     " float backlit=pow(clamp(dot(V,-uSunDir)*0.5+0.5,0.0,1.0),3.0);",
     " float thinSheet=smoothstep(0.85,0.12,depth)*clamp(0.35+speed*0.45,0.0,1.0);",
@@ -166,16 +167,16 @@ var waterMat=new THREE.ShaderMaterial({
     // foam: lacy shore edge + aerated fast water, advected downstream
     " vec2 fp=vWp.xz*3.4-velF*uTime*0.85;",
     " float lace=noise(fp+vec2(uTime*0.25,-uTime*0.18))*0.65+noise(fp*2.6-vec2(uTime*0.3))*0.35;",
-    " float shoreFoam=smoothstep(0.05,0.008,depth)*smoothstep(0.62,0.88,lace+0.14*sin(uTime*1.6+vWp.x*0.8+vWp.z*0.6));",
+    " float shoreFoam=smoothstep(0.09,0.02,depthSoft)*smoothstep(0.008,0.045,depthSoft)*smoothstep(0.62,0.88,lace+0.14*sin(uTime*1.6+vWp.x*0.8+vWp.z*0.6));",
     " float rapidFoam=smoothstep(2.1,3.6,speed)*smoothstep(0.48,0.8,noise(fp*1.7+3.7)*0.6+noise(fp*4.1)*0.4)*smoothstep(0.05,0.22,depth);",
     // shear foam: whitewater where the current tears past rocks, dams and bends
     " float shearFoam=smoothstep(1.6,3.4,shearF)*smoothstep(0.52,0.85,noise(fp*2.2+9.1));",
     " float foam=clamp(shoreFoam*0.22+rapidFoam*0.85+shearFoam*0.7,0.0,0.9);",
     " col=mix(col,vec3(0.62,0.68,0.64),foam*0.8);",
     // meniscus rim: a bright tension line where water meets shore and stone
-    " float rim=smoothstep(0.075,0.025,depth)*smoothstep(0.004,0.02,depth);",
-    " col+=vec3(1.0,0.88,0.66)*rim*(0.012+0.10*pow(ndh,18.0));",
-    " float alpha=smoothstep(0.004,0.1,depth);",
+    " float rim=smoothstep(0.1,0.035,depthSoft)*smoothstep(0.006,0.04,depthSoft);",
+    " col+=vec3(1.0,0.88,0.66)*rim*(0.006+0.06*pow(ndh,18.0));",
+    " float alpha=smoothstep(0.002,0.17,depthSoft);",
     " alpha=max(alpha,foam);",
     " gl_FragColor=vec4(col,alpha*0.985);",
     " #include <tonemapping_fragment>",
