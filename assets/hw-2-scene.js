@@ -148,7 +148,7 @@ terrainGeo.setAttribute("color",new THREE.BufferAttribute(tCol,3));
 terrainGeo.setAttribute("aWet",new THREE.BufferAttribute(tWet,1));
 terrainGeo.setAttribute("aSub",new THREE.BufferAttribute(tSub,1));
 
-var terrainUniforms={uTime:{value:0},uSunDir:{value:SUN_DIR}};
+var terrainUniforms={uTime:{value:0},uSunDir:{value:SUN_DIR},uSimT:{value:null}};
 var terrainMat=new THREE.MeshStandardMaterial({
   map:groundMap,normalMap:LOWPOWER?null:groundNor,normalScale:new THREE.Vector2(0.55,0.55),
   vertexColors:true,roughness:0.94,metalness:0,envMapIntensity:0.14
@@ -156,10 +156,17 @@ var terrainMat=new THREE.MeshStandardMaterial({
 terrainMat.onBeforeCompile=function(sh){
   sh.uniforms.uTime=terrainUniforms.uTime;
   sh.uniforms.uSunDir=terrainUniforms.uSunDir;
+  sh.uniforms.uSimT=terrainUniforms.uSimT;
   sh.vertexShader="attribute float aWet;attribute float aSub;varying float vWet;varying float vSub;varying vec3 vWp;\n"+
     sh.vertexShader.replace("#include <worldpos_vertex>",
       "#include <worldpos_vertex>\n vWet=aWet;vSub=aSub;vWp=(modelMatrix*vec4(position,1.0)).xyz;");
-  sh.fragmentShader=("uniform float uTime;uniform vec3 uSunDir;varying float vWet;varying float vSub;varying vec3 vWp;\n"+
+  sh.fragmentShader=("uniform float uTime;uniform vec3 uSunDir;uniform sampler2D uSimT;varying float vWet;varying float vSub;varying vec3 vWp;\n"+
+    "vec2 simVel(vec2 wp){\n"+
+    " vec2 uv=(wp+32.0)/64.0;vec2 g=uv*128.0-0.5;vec2 i=floor(g);vec2 f=g-i;\n"+
+    " vec2 t00=(i+0.5)/128.0;\n"+
+    " vec2 a=texture2D(uSimT,t00).ba,b=texture2D(uSimT,t00+vec2(1.0/128.0,0.0)).ba;\n"+
+    " vec2 c=texture2D(uSimT,t00+vec2(0.0,1.0/128.0)).ba,d=texture2D(uSimT,t00+vec2(1.0/128.0,1.0/128.0)).ba;\n"+
+    " return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n"+
     "float caustic(vec2 p,float t){\n"+
     " vec2 i=p;float c=1.0;float inten=0.005;\n"+
     " for(int n=0;n<4;n++){\n"+
@@ -190,9 +197,15 @@ terrainMat.onBeforeCompile=function(sh){
       // caustics strongest in shallow sunlit water, fading with depth
       " if(vSub>0.03){\n"+
       // caustics capped and faded out at the shoreline itself: uncapped,
-      // they painted a stepped white fringe along every bank
-      "  float ca=min(caustic(vWp.xz*0.55,uTime*0.55),1.1)*smoothstep(0.03,0.14,vSub)*exp(-vSub*1.7);\n"+
-      "  outgoingLight+=vec3(0.40,0.48,0.40)*ca*0.16;\n"+
+      // they painted a stepped white fringe along every bank. R3.3: the
+      // pattern also advects downstream with the sim velocity (phase
+      // jittered per patch so resets never line up) and shifts faster,
+      // so the bed visibly lives under moving water.
+      "  vec2 cvel=simVel(vWp.xz);\n"+
+      "  float cjit=fract(sin(dot(floor(vWp.xz*0.5),vec2(12.9898,78.233)))*43758.5453);\n"+
+      "  vec2 coff=cvel*(fract(uTime/1.15+cjit)-0.5)*1.9;\n"+
+      "  float ca=min(caustic((vWp.xz-coff)*0.55,uTime*0.95),1.1)*smoothstep(0.03,0.14,vSub)*exp(-vSub*1.7);\n"+
+      "  outgoingLight+=vec3(0.40,0.48,0.40)*ca*0.20;\n"+
       " }\n"+
       "#include <opaque_fragment>");
 };

@@ -35,7 +35,7 @@ var sprayGeo=new THREE.BufferGeometry();
 sprayGeo.setAttribute("position",new THREE.BufferAttribute(sprayPos,3));
 var spray=new THREE.Points(sprayGeo,new THREE.PointsMaterial({
   map:softDot("rgba(240,252,248,0.95)","rgba(240,252,248,0)"),
-  size:0.16,transparent:true,opacity:0.75,depthWrite:false,sizeAttenuation:true,
+  size:0.19,transparent:true,opacity:0.8,depthWrite:false,sizeAttenuation:true,
   color:0xeaf7f2
 }));
 spray.renderOrder=7;spray.frustumCulled=false;
@@ -47,12 +47,15 @@ function spawnSpray(x,y,z,vx,vy,vz,life,grav){
   sprayVel[k*3]=vx;sprayVel[k*3+1]=vy;sprayVel[k*3+2]=vz;
   sprayLife[k]=life;
 }
+var sprayCursor=0;
 function updateSpray(dt){
-  // sample fast cells: waterfalls, breaches and chutes throw spray
-  for(var s=0;s<260;s++){
-    var idx=1+Math.floor(rnd()*(N*N-2));
+  // Sweep the grid with a rotating stride so every fast cell is found
+  // within a fraction of a second: random sampling almost never landed
+  // on the handful of chute and spill cells, so falls threw no spray.
+  for(var s=0;s<900;s++){
+    var idx=1+((sprayCursor+s*53)%(N*N-2));
     var sp=Math.hypot(velX[idx],velZ[idx]);
-    if(sp>1.7&&d[idx]>0.03&&rnd()<0.5){
+    if(sp>1.05&&d[idx]>0.03&&rnd()<0.3){
       var i=idx%N,j=(idx/N)|0;
       var x=-SIZE/2+i*CELL,z=-SIZE/2+j*CELL;
       spawnSpray(x+(rnd()-0.5)*0.4,h[idx]+d[idx]+0.05,z+(rnd()-0.5)*0.4,
@@ -64,11 +67,12 @@ function updateSpray(dt){
           velX[idx]*0.2,0.55+rnd()*0.5,velZ[idx]*0.2,0.8+rnd()*0.7,-1.1);  // buoyancy
     }
   }
-  // the spring itself bubbles
-  if(springQ>0.02)for(var b=0;b<3;b++){
-    var a=rnd()*6.28,r=rnd()*0.9;
+  sprayCursor=(sprayCursor+900*53)%(N*N-2);
+  // the spring itself bubbles, harder as the flow slider rises
+  if(springQ>0.02)for(var b=0;b<2+springQ*7;b++){
+    var a=rnd()*6.28,r=rnd()*1.1;
     spawnSpray(SPRING.x+Math.cos(a)*r,terrainAt(SPRING.x,SPRING.z)+0.62,SPRING.z+Math.sin(a)*r,
-      (rnd()-0.5)*0.3,0.5+rnd()*0.8*springQ,(rnd()-0.5)*0.3,0.5+rnd()*0.4);
+      (rnd()-0.5)*0.35,0.55+rnd()*1.1*springQ,(rnd()-0.5)*0.35,0.5+rnd()*0.45);
   }
   for(var k=0;k<SPRAY_MAX;k++){
     if(sprayLife[k]<=0){sprayPos[k*3+1]=-60;continue;}
@@ -448,7 +452,7 @@ function animate(){
   requestAnimationFrame(animate);
   var frameStart=performance.now();
   var dt=Math.min(clock.getDelta(),0.05);
-  var time=clock.elapsedTime;
+  var time=(window.__hwFreezeTime!=null?window.__hwFreezeTime:clock.elapsedTime);
   try{
     // rain lifecycle
     if(rainLeft>0){rainLeft-=dt;if(rainLeft<=0)rainBtn.classList.remove("on");}
@@ -497,6 +501,7 @@ function animate(){
 
     waterUniforms.uTime.value=time;
     waterUniforms.uRain.value=rainFade;
+    waterUniforms.uSpringQ.value=springQ;
     terrainUniforms.uTime.value=time;
     if(typeof grassUniforms!=="undefined")grassUniforms.uTime.value=time;
     updateSpray(dt);
@@ -581,6 +586,8 @@ window.__headwaters={
     return renderer.domElement.toDataURL("image/png");
   },
   sculptAt:sculptAt,placeRock:placeRock,placeLog:placeLog,setTool:setTool,
+  setTime:function(t){window.__hwFreezeTime=(t==null?null:t);},
+  time:function(){return waterUniforms.uTime.value;},
   setCam:function(o){Object.assign(cam,o);applyCam();},
   stats:function(){return {build:window.HW_BUILD,water:window.__hwWater,volume:totalVolume,flow:flowMetric,springQ:springQ,fps:fps,lowpower:LOWPOWER,perf:{frame:Math.round(perf.frame),sim:Math.round(perf.sim*10)/10,render:Math.round(perf.render),frames:perf.frames}};}
 };
