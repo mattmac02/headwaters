@@ -36,6 +36,17 @@ Valley Harmony tag, crops in band, mill turning steady, reservoir
 settled, doorsteps dry, and hold them together for a few seconds.
 There is no fail state. Keep playing after.
 
+## Seasons
+
+The year turns. Autumn opens with carrots, pumpkins and wheat and
+rain on the ridge. Winter is the quiet rest: a low spring, resting
+fields, snowdrifts, and the stream still running open in its
+channel. Spring brings meltwater and peas. Summer is drought, with
+tomatoes thirsty and every drop worth minding. Each season
+reassigns every household its crop and thirst, and the light turns
+with it. Reach valley harmony in a season and the season tag glows,
+ready to turn when you are. You can turn the season any time.
+
 ## How to play
 
 1. Pick a tool from the carved tags along the bottom.
@@ -61,6 +72,7 @@ There is no fail state. Keep playing after.
 - **Reset tag:** restore the valley as the spring found it
 - **Household tags:** fly the camera to that burrow
 - **Mill, reservoir and harmony tags:** fly to the mill, the basin, or the whole valley
+- **Season tag:** turn the year to the next season
 
 ## The water
 
@@ -72,7 +84,7 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-Mill, reservoir and valley harmony, all-Blender assets, ground and grass quality pass. Static site, no build step. Open
+Seasons, mill, reservoir and valley harmony, all-Blender assets, ground and grass quality pass. Static site, no build step. Open
 `index.html` from any static host, or serve the folder locally. Every
 visible asset is generated in Blender; the generator scripts are in
 `assets-src/` and provenance is in `SOURCES.md`. Binary assets are

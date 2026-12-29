@@ -44,6 +44,16 @@ procedural primitive stand-ins:
   level float). Preview lineup rendered and inspected before
   integration (`assets-src/preview_r45.py`).
 
+## Blender models: seasons (R5)
+- `models/pea.glb` (trellis vines with pods), `models/tomato.glb`
+  (staked bush, red fruit), `models/cabbage.glb` (layered heads),
+  `models/sign-peas.glb`, `models/sign-tomatoes.glb`,
+  `models/sign-cabbage.glb` (Blender 3D text signposts),
+  `models/snowdrift.glb` and `models/leafpile.glb` (instanced
+  seasonal dressing). Four seasons reassign crops, thirst bands,
+  spring flow, light and dressing; winter keeps the stream running
+  open and teal, no ice sheet.
+
 ## Ground and grass (R4.5 quality pass, landed with R4)
 - `tex/blender_ground_diff.jpg`, `tex/blender_ground_nor.jpg`,
   `tex/blender_ground_rough.jpg`: multi-layer meadow PBR authored
