@@ -93,7 +93,7 @@ HOUSEHOLDS.forEach(function(H){
 // Blender 3D text converted to mesh, one GLB per crop.
 var soilLoader=new THREE.GLTFLoader();
 HOUSEHOLDS.forEach(function(H){
-  soilLoader.load("assets/models/soil.glb",function(g){
+  soilLoader.load(hwAsset("assets/models/soil.glb"),function(g){
     var root=g.scene;
     root.traverse(function(o){
       if(o.isMesh){
@@ -109,7 +109,7 @@ HOUSEHOLDS.forEach(function(H){
     root.rotation.y=H.yaw;
     H.group.add(root);
   },undefined,function(e){console.warn("soil",e);});
-  soilLoader.load("assets/models/sign-"+H.id+".glb",function(g){
+  soilLoader.load(hwAsset("assets/models/sign-"+H.id+".glb"),function(g){
     var root=g.scene;
     root.traverse(function(o){
       if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
@@ -126,7 +126,7 @@ HOUSEHOLDS.forEach(function(H){
 var gltfLoader=new THREE.GLTFLoader();
 function loadGLB(name){
   return new Promise(function(resolve,reject){
-    gltfLoader.load("assets/models/"+name+".glb",
+    gltfLoader.load(hwAsset("assets/models/"+name+".glb"),
       function(g){resolve(g.scene);},undefined,reject);
   });
 }

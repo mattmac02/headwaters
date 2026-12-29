@@ -60,7 +60,7 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-Three Thirsts, all-Blender asset round. Static site, no build step. Open
+BUILD R3.2. Three Thirsts, all-Blender asset round, water colour robust by construction (teal depth gradient base, capped refraction detail, feathered shoreline). Static site, no build step. Open
 `index.html` from any static host, or serve the folder locally. Every
 visible asset is generated in Blender; the generator scripts are in
 `assets-src/` and provenance is in `SOURCES.md`. Binary assets are

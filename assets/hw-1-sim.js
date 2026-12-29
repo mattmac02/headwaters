@@ -1,4 +1,8 @@
 "use strict";
+// fallback if an older cached index.html loads these newer scripts
+if(!window.hwAsset){window.HW_BUILD=window.HW_BUILD||"R3.2";window.HW_ASSET_V="r32-20261229";
+  window.hwAsset=function(path){if(!path||path.indexOf("data:")===0||path.indexOf("http")===0)return path;
+    return path+(path.indexOf("?")>=0?"&":"?")+"v="+window.HW_ASSET_V;};}
 window.addEventListener("error",function(e){
   var el=document.getElementById("err");el.style.display="block";
   el.textContent="Something broke: "+(e.message||e.type);
@@ -101,6 +105,9 @@ function prefill(){
     var dp=Math.hypot(x-3,z-19);
     if(dp<11)d[idx]=Math.max(d[idx],Math.max(0,0.32-h[idx]));
   }
+  // the bed under standing water starts saturated and dark, so shallow
+  // edges never show pale dry sand through the feather
+  for(var k=0;k<N*N;k++)if(d[k]>0.008)wet[k]=Math.max(wet[k],0.85);
 }
 function idxAt(x,z){
   var i=clamp(Math.round((x+SIZE/2)/CELL),0,N-1),j=clamp(Math.round((z+SIZE/2)/CELL),0,N-1);

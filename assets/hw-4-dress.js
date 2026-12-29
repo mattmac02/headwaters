@@ -5,7 +5,7 @@ var dressLoader=new THREE.GLTFLoader();
 window.__templates={};
 function loadTemplate(name){
   return new Promise(function(resolve,reject){
-    dressLoader.load("assets/models/"+name+".glb",function(g){
+    dressLoader.load(hwAsset("assets/models/"+name+".glb"),function(g){
       window.__templates[name]=g.scene;
       resolve(g.scene);
     },undefined,reject);
@@ -18,7 +18,7 @@ function instancedGLB(root,transforms,opts){
   root.traverse(function(o){
     if(!o.isMesh)return;
     var mat=o.material.clone();
-    mat.envMapIntensity=0.25;
+    mat.envMapIntensity=0.16;
     if(opts.sway){
       mat.onBeforeCompile=function(sh){
         sh.uniforms.uTime=grassUniforms.uTime;
