@@ -218,23 +218,23 @@ terrainMat.onBeforeCompile=function(sh){
       " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.72,0.95,0.92),clamp(vSub*1.6,0.0,0.75));\n"+
       // macro variation breaks tiling at distance; dry patches drift gold
       " float macro=gNoise(vWp.xz*0.045)*0.65+gNoise(vWp.xz*0.17)*0.35;\n"+
-      " diffuseColor.rgb*=0.86+macro*0.3;\n"+
+      " diffuseColor.rgb*=0.80+macro*0.42;\n"+
       " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.08,0.72),smoothstep(0.62,0.85,macro)*0.45);\n"+
       // steep faces read rocky, with strata banding
-      " float rockF=smoothstep(0.16,0.42,1.0-vNy);\n"+
+      " float rockF=smoothstep(0.11,0.34,1.0-vNy);\n"+
       " vec3 rockCol=vec3(0.42,0.40,0.37)*(0.8+0.35*gNoise(vWp.xz*1.4+vWp.y*2.2));\n"+
       " rockCol*=0.9+0.18*sin(vWp.y*7.0+gNoise(vWp.xz*0.8)*4.0);\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,rockCol,rockF*0.88);\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,rockCol,rockF*0.94);\n"+
       // wet banks read mud, low saturated shore reads sand
-      " float mudF=smoothstep(0.55,0.95,vWet)*(1.0-rockF);\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.30,0.22,0.14)*(0.75+macro*0.5),mudF*0.55);\n"+
+      " float mudF=smoothstep(0.42,0.9,vWet)*(1.0-rockF);\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.27,0.19,0.11)*(0.7+macro*0.55),mudF*0.72);\n"+
       " float sandF=smoothstep(0.9,0.35,vWp.y)*smoothstep(0.35,0.8,vWet)*(1.0-rockF);\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.55,0.40)*(0.8+macro*0.4),sandF*0.7);\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.66,0.58,0.42)*(0.78+macro*0.45),sandF*0.85);\n"+
       // worn dirt paths between burrows, patches and mill
       " float pd=1e5;for(int pi=0;pi<8;pi++)pd=min(pd,segDist(vWp.xz,uPaths[pi]));\n"+
-      " float pathF=smoothstep(0.95,0.38,pd)*(1.0-rockF)*(1.0-smoothstep(0.5,0.9,vWet));\n"+
+      " float pathF=smoothstep(1.2,0.42,pd)*(1.0-rockF)*(1.0-smoothstep(0.5,0.9,vWet));\n"+
       " pathF*=0.75+0.45*gNoise(vWp.xz*0.9);\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.48,0.38,0.25)*(0.78+macro*0.45),clamp(pathF,0.0,0.85));\n")
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.5,0.39,0.25)*(0.74+macro*0.5),clamp(pathF,0.0,0.95));\n")
     .replace("#include <roughnessmap_fragment>",
       "#include <roughnessmap_fragment>\n"+
       " roughnessFactor=mix(roughnessFactor,0.5,vWet);\n")              // wet ground turns glossy

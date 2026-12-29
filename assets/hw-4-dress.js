@@ -143,7 +143,7 @@ loadTemplate("reed").then(function(root){
 var grassUniforms={uTime:{value:0},uWind:{value:new THREE.Vector2(window.__wind.x,window.__wind.z)}};
 loadTemplate("grass").then(function(root){
   var coarse=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
-  var COUNT=LOWPOWER?450:coarse?1050:2100;
+  var COUNT=LOWPOWER?950:coarse?1500:2600;
   var spots=[],guard=0;
   window.__grassBase=[];
   while(spots.length<COUNT&&guard++<COUNT*30){
@@ -155,7 +155,7 @@ loadTemplate("grass").then(function(root){
     if(window.__patchSpots&&window.__patchSpots.some(function(s){return Math.hypot(x-s[0],z-s[1])<s[2]-0.6;}))continue;
     var sl=Math.hypot(terrainAt(x+1,z)-y,terrainAt(x,z+1)-y);
     if(sl>0.85)continue;
-    var s=1.0+rnd()*0.7;
+    var s=1.18+rnd()*0.85;
     spots.push([x,y-0.03,z,rnd()*Math.PI,s,0.85+rnd()*0.5]);
     window.__grassBase.push([x,y,z,s]);
   }

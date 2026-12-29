@@ -161,8 +161,8 @@ var resTag=makeTag("Reservoir","the basin pond","#2e8f83","Visit the reservoir")
 var resFill=addBar(resTag,RESERVOIR.band);
 var harmonyTag=makeTag("Harmony","the valley goal","#e8a33d","See the whole valley");
 var goalEls={};
-[["crops","crops in their band"],["mill","mill turning steady"],
- ["reservoir","reservoir settled"],["dry","doorsteps dry"]].forEach(function(g){
+[["crops","crops fed"],["mill","mill steady"],
+ ["reservoir","reservoir calm"],["dry","doorsteps dry"]].forEach(function(g){
   var row=document.createElement("span");row.className="goal";
   row.innerHTML="<i></i>"+g[1];
   harmonyTag.appendChild(row);
