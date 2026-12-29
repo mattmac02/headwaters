@@ -87,61 +87,39 @@ HOUSEHOLDS.forEach(function(H){
   }
 });
 
-// ---------- soil patch with furrows ----------
-function soilTexture(){
-  var cv=document.createElement("canvas");cv.width=cv.height=256;
-  var g=cv.getContext("2d");
-  g.fillStyle="#8a6844";g.fillRect(0,0,256,256);
-  for(var i=0;i<2600;i++){
-    g.fillStyle=rnd()>0.5?"rgba(50,34,18,0.35)":"rgba(140,105,66,0.3)";
-    g.fillRect(rnd()*256,rnd()*256,2.5,2.5);
-  }
-  for(var f=0;f<7;f++){
-    var y=18+f*36;
-    g.fillStyle="rgba(40,26,14,0.55)";g.fillRect(0,y,256,9);
-    g.fillStyle="rgba(165,128,82,0.5)";g.fillRect(0,y+9,256,4);
-  }
-  var tex=new THREE.CanvasTexture(cv);
-  tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-  return tex;
-}
-var sharedSoilTex=soilTexture();
+// ---------- soil patch and signpost: Blender GLBs ----------
+// Soil furrows are geometry (assets-src/gen_assets.py); the material
+// tint still darkens and glosses with moisture. Sign letters are
+// Blender 3D text converted to mesh, one GLB per crop.
+var soilLoader=new THREE.GLTFLoader();
 HOUSEHOLDS.forEach(function(H){
-  H.soilMat=new THREE.MeshStandardMaterial({map:sharedSoilTex,roughness:0.96,
-    color:0xb99a72,polygonOffset:true,polygonOffsetFactor:-2});
-  var soil=new THREE.Mesh(new THREE.CircleGeometry(1,40),H.soilMat);
-  soil.rotation.x=-Math.PI/2; soil.rotation.z=H.yaw;
-  soil.scale.set(PATCH_RX+0.35,PATCH_RZ+0.35,1);
-  soil.position.set(H.patch.x,H.terrace+0.045,H.patch.z);
-  soil.receiveShadow=true;
-  H.group.add(soil);
-  // signpost naming the crop, facing the valley
-  var cv=document.createElement("canvas");cv.width=256;cv.height=96;
-  var g=cv.getContext("2d");
-  g.fillStyle="#7a5636";g.fillRect(0,0,256,96);
-  g.strokeStyle="rgba(40,24,10,0.8)";g.lineWidth=6;g.strokeRect(4,4,248,88);
-  g.fillStyle=H.dot;g.beginPath();g.arc(38,48,17,0,6.29);g.fill();
-  g.fillStyle="#fdf3d8";g.font="600 40px Georgia,serif";
-  g.textBaseline="middle";g.fillText(H.crop,68,50);
-  var signTex=new THREE.CanvasTexture(cv);signTex.colorSpace=THREE.SRGBColorSpace;
-  var sign=new THREE.Group();
-  var post=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.075,1.15,8),
-    new THREE.MeshStandardMaterial({color:0x5d4023,roughness:0.95}));
-  post.position.y=0.57;post.castShadow=true;sign.add(post);
-  var board=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.56,0.07),
-    [new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:0.9}),
-     new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:0.9}),
-     new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:0.9}),
-     new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:0.9}),
-     new THREE.MeshStandardMaterial({map:signTex,roughness:0.85}),
-     new THREE.MeshStandardMaterial({color:0x6b4a2c,roughness:0.9})]);
-  board.position.y=1.12;board.castShadow=true;sign.add(board);
-  var sx=H.patch.x+Math.sin(H.yaw)*(PATCH_RZ+0.9)-Math.cos(H.yaw)*(PATCH_RX-0.4);
-  var sz=H.patch.z+Math.cos(H.yaw)*(PATCH_RZ+0.9)+Math.sin(H.yaw)*(PATCH_RX-0.4);
-  sign.position.set(sx,terrainAt(sx,sz),sz);
-  sign.rotation.y=H.yaw;
-  H.group.add(sign);
+  soilLoader.load("assets/models/soil.glb",function(g){
+    var root=g.scene;
+    root.traverse(function(o){
+      if(o.isMesh){
+        o.material=o.material.clone();
+        o.material.polygonOffset=true;
+        o.material.polygonOffsetFactor=-2;
+        H.soilMat=o.material;
+        o.receiveShadow=true;
+      }
+    });
+    root.scale.set(PATCH_RX+0.35,1,PATCH_RZ+0.35);
+    root.position.set(H.patch.x,H.terrace+0.045,H.patch.z);
+    root.rotation.y=H.yaw;
+    H.group.add(root);
+  },undefined,function(e){console.warn("soil",e);});
+  soilLoader.load("assets/models/sign-"+H.id+".glb",function(g){
+    var root=g.scene;
+    root.traverse(function(o){
+      if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+    });
+    var sx=H.patch.x+Math.sin(H.yaw)*(PATCH_RZ+0.9)-Math.cos(H.yaw)*(PATCH_RX-0.4);
+    var sz=H.patch.z+Math.cos(H.yaw)*(PATCH_RZ+0.9)+Math.sin(H.yaw)*(PATCH_RX-0.4);
+    root.position.set(sx,terrainAt(sx,sz),sz);
+    root.rotation.y=H.yaw;
+    H.group.add(root);
+  },undefined,function(e){console.warn("sign",e);});
 });
 
 // ---------- GLB loading ----------

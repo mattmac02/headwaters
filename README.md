@@ -60,8 +60,8 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-BUILD R3: Three Thirsts. Static site, no build step. Open `index.html`
-from any static host, or serve the folder locally. Asset provenance and
-licenses are in `SOURCES.md`. The game is unchanged from the R3 build;
-binary assets are packaged as data URIs and text glTF for GitHub Pages,
-as noted in `SOURCES.md`.
+Three Thirsts, all-Blender asset round. Static site, no build step. Open
+`index.html` from any static host, or serve the folder locally. Every
+visible asset is generated in Blender; the generator scripts are in
+`assets-src/` and provenance is in `SOURCES.md`. Binary assets are
+packaged as data URIs and text glTF for GitHub Pages.

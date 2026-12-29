@@ -152,7 +152,7 @@ var waterMat=new THREE.ShaderMaterial({
     // fresnel sky reflection, F0 from IOR 1.33: ((1.33-1)/(1.33+1))^2 = 0.0204
     " vec3 R=reflect(-V,N);R.y=abs(R.y);",
     " float fres=0.0204+0.9796*pow(1.0-max(dot(V,N),0.0),5.0);",
-    " vec3 col=mix(body,skyColor(R)*vec3(0.82,0.9,0.95),clamp(fres*0.9,0.0,0.55));",
+    " vec3 col=mix(body,skyColor(R)*vec3(0.82,0.9,0.95),clamp(fres*0.8,0.0,0.42));",
     // subsurface wrap: backlit crests and thin fast sheets glow teal-green
     " float backlit=pow(clamp(dot(V,-uSunDir)*0.5+0.5,0.0,1.0),3.0);",
     " float thinSheet=smoothstep(0.85,0.12,depth)*clamp(0.35+speed*0.45,0.0,1.0);",
@@ -170,7 +170,7 @@ var waterMat=new THREE.ShaderMaterial({
     " float rapidFoam=smoothstep(2.1,3.6,speed)*smoothstep(0.48,0.8,noise(fp*1.7+3.7)*0.6+noise(fp*4.1)*0.4)*smoothstep(0.05,0.22,depth);",
     // shear foam: whitewater where the current tears past rocks, dams and bends
     " float shearFoam=smoothstep(1.6,3.4,shearF)*smoothstep(0.52,0.85,noise(fp*2.2+9.1));",
-    " float foam=clamp(shoreFoam*0.35+rapidFoam*0.85+shearFoam*0.7,0.0,0.9);",
+    " float foam=clamp(shoreFoam*0.22+rapidFoam*0.85+shearFoam*0.7,0.0,0.9);",
     " col=mix(col,vec3(0.62,0.68,0.64),foam*0.8);",
     // meniscus rim: a bright tension line where water meets shore and stone
     " float rim=smoothstep(0.075,0.025,depth)*smoothstep(0.004,0.02,depth);",
