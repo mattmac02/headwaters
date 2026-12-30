@@ -280,7 +280,7 @@ terrainMat.onBeforeCompile=function(sh){
       " pathF*=0.62+0.55*gNoise(vWp.xz*0.9);\n"+
       " vec3 pathCol=mix(vec3(0.4,0.3,0.18),vec3(0.55,0.43,0.28),(1.0-smoothstep(0.15,0.9,pdw)));\n"+
       " diffuseColor.rgb=mix(diffuseColor.rgb,pathCol*(0.72+macro*0.55),clamp(pathF,0.0,0.86));\n"+
-      " float trample=(1.0-smoothstep(1.15,2.3,pdw))*(1.0-smoothstep(1.15,0.45,pdw))*pathDry;\n"+
+      " float trample=(1.0-smoothstep(1.15,2.3,pdw))*smoothstep(0.45,1.15,pdw)*pathDry;\n"+
       " diffuseColor.rgb*=1.0-trample*0.16;\n"+
       // wind sheen: the same gust front that bends the blades silvers
       // the meadow surface as it crosses, so wind reads from spawn
