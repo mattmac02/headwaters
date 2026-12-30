@@ -47,6 +47,27 @@ reassigns every household its crop and thirst, and the light turns
 with it. Reach valley harmony in a season and the season tag glows,
 ready to turn when you are. You can turn the season any time.
 
+## Chapters, requests, tools and weather (R6-R8)
+
+Four season chapters, each with one gentle problem: Spring Melt
+(meltwater pulses, keep burrows dry), Summer Drought (split one thin
+spring three ways, mill still turning), Autumn Storm (prepare
+channels before the forecast storm), Winter Store (fill the
+reservoir before the freeze). Neighbours pin requests under the
+chapter sign, a full basket, a flour order, a trickle for the mice,
+and stars unlock new tools: the sandbag wall at 2 stars, the sluice
+gate at 5 (click it to close, open, half), and the wooden aqueduct
+at 9, carrying water along its trough even a little uphill. Every
+tool acts on the simulation and can be lifted back out. Weather is
+forecast on the signpost and ribbon ahead of time: rain, storm
+gusts, drought, melt pulses, mist, and a rainbow after rain. No
+fail state, no punishing timers; free play is always one tap away.
+
+The mill wheel sound tracks the wheel itself: one splash per paddle
+pass, creak and churn following discharge and depth, drips when
+starved, spatialised by camera distance and bearing. A Free look
+tag in the bottom bar flies the valley at meadow height.
+
 ## How to play
 
 1. Pick a tool from the carved tags along the bottom.
@@ -60,7 +81,9 @@ ready to turn when you are. You can turn the season any time.
 
 ## Controls
 
-- **1 to 5:** Look, Dig, Raise, Rock, Log
+- **1 to 8:** Look, Dig, Raise, Rock, Log, Gate, Sand, Aqua (last three unlock with stars)
+- **F:** Free look camera (WASD wander, Q/E sink and rise, Shift hurries, F returns)
+- **X:** lift out the placed tool nearest the cursor
 - **Drag:** use the selected tool on the valley
 - **Right-drag:** orbit the camera
 - **Scroll:** zoom
@@ -84,7 +107,7 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-Seasons, mill, reservoir and valley harmony, all-Blender assets, R5.1 meadow: dense instanced grass with travelling wind gusts over a 2048 Blender-baked ground. Static site, no build step. Open
+BUILD R8: chapters and neighbour requests, unlockable sluice gate, sandbag wall and aqueduct, forecast weather with rainbow, free look camera, wheel-locked spatial mill sound, on seasons, mill, reservoir, valley harmony, all-Blender assets and the R5.1 meadow. Static site, no build step. Open
 `index.html` from any static host, or serve the folder locally. Every
 visible asset is generated in Blender; the generator scripts are in
 `assets-src/` and provenance is in `SOURCES.md`. Binary assets are

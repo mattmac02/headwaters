@@ -44,6 +44,9 @@ var SPRING={x:-6,z:-23.5};
 var springQ=0.34;                   // m3/s, slider driven
 var rainLeft=0, rainFade=0;
 var flowMetric=0, totalVolume=0;
+// R7 placed-tool barriers: per-cell flux multipliers (sluice opening,
+// sandbag seepage). Recomputed by hw-9-game.js when tools change.
+var fluxScale=new Float32Array(N*N); fluxScale.fill(1);
 var terrainDirty=true;
 
 function gullyX(z){return -6+7.5*Math.sin((z+23.5)*0.055)+ (z+23.5)*0.16;}
@@ -145,10 +148,13 @@ function simStep(dt){
       var surf=h[idx]+d[idx];
       var damp=1-2.2*dt/(0.25+d[idx]*2.2);      // bed friction, shallows grip more
       if(damp<0.86)damp=0.86;
-      fL[idx]=(fL[idx]+K*(surf-(h[idx-1]+d[idx-1])))*damp;
-      fR[idx]=(fR[idx]+K*(surf-(h[idx+1]+d[idx+1])))*damp;
-      fT[idx]=(fT[idx]+K*(surf-(h[idx-N]+d[idx-N])))*damp;
-      fB[idx]=(fB[idx]+K*(surf-(h[idx+N]+d[idx+N])))*damp;
+      // barrier factor scales the driving head, so it reads as a true
+      // through-flow fraction: 0.5 passes half, 0.02 barely seeps
+      var fs=fluxScale[idx];
+      fL[idx]=(fL[idx]+K*(surf-(h[idx-1]+d[idx-1]))*fs)*damp;
+      fR[idx]=(fR[idx]+K*(surf-(h[idx+1]+d[idx+1]))*fs)*damp;
+      fT[idx]=(fT[idx]+K*(surf-(h[idx-N]+d[idx-N]))*fs)*damp;
+      fB[idx]=(fB[idx]+K*(surf-(h[idx+N]+d[idx+N]))*fs)*damp;
       if(fL[idx]<0)fL[idx]=0;if(fR[idx]<0)fR[idx]=0;
       if(fT[idx]<0)fT[idx]=0;if(fB[idx]<0)fB[idx]=0;
       var out=fL[idx]+fR[idx]+fT[idx]+fB[idx];

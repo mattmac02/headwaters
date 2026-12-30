@@ -7,8 +7,8 @@
 <link rel="icon" href="data:," />
 <title>Headwaters</title>
 <script>
-window.HW_BUILD="R5.1";
-window.HW_ASSET_V="r51-20261229";
+window.HW_BUILD="R8";
+window.HW_ASSET_V="r8-20261230";
 window.hwAsset=function(path){
   if(!path||path.indexOf("data:")===0||path.indexOf("http")===0)return path;
   return path+(path.indexOf("?")>=0?"&":"?")+"v="+window.HW_ASSET_V;
@@ -209,7 +209,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
 
 
 /* ---- Three Thirsts: chapter sign + household tags ---- */
-#chapter{top:16%;left:50%;transform:translateX(-50%) rotate(-1deg);pointer-events:none;
+#chapter{top:63%;left:50%;transform:translateX(-50%) rotate(-1deg);pointer-events:none;
   text-align:center;transition:opacity 1.6s,transform 1.6s cubic-bezier(.22,1,.36,1);z-index:11}
 #chapter .sign{padding:16px 40px 20px;border-radius:9px 16px 11px 18px/14px 10px 17px 11px}
 #chapter .ch-kicker{font-style:italic;font-size:15px;color:var(--teal-bright);letter-spacing:.04em}
@@ -337,6 +337,93 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   #hint{left:12px;right:12px;max-width:none;font-size:14px;
     bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
+
+/* ---- R6-R8: chapter objective, request notes, forecast, locked tools ---- */
+#objective{top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  width:372px;max-width:calc(100vw - 16px);z-index:10}
+.obj-tag{position:relative;padding:11px 18px 12px;transform:rotate(-.5deg);
+  border-radius:9px 15px 10px 16px/14px 10px 15px 11px}
+.obj-top{display:flex;justify-content:space-between;align-items:baseline}
+#objKicker{font-style:italic;font-size:13px;color:var(--teal-bright);letter-spacing:.03em}
+#objStars{font-weight:600;font-size:15px;color:var(--amber);text-shadow:0 1.5px 0 rgba(20,12,5,.8)}
+#objTitle{font-size:25px;font-weight:600;line-height:1.08;color:var(--cream);
+  text-shadow:0 2px 0 rgba(24,14,5,.7)}
+#objText{font-style:italic;font-size:14.5px;line-height:1.35;color:var(--parchment);margin:2px 0 7px}
+.obj-bar{display:block;position:relative;height:9px;border-radius:5px;border:1px solid rgba(15,9,3,.8);
+  background:linear-gradient(180deg,rgba(12,8,3,.85),rgba(38,25,13,.9));
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.7);overflow:hidden}
+#objFill{display:block;height:100%;width:0%;border-radius:5px;
+  background:linear-gradient(90deg,#3fae9c,#8fe0cd);transition:width .6s}
+#forecast{margin-top:7px;font-style:italic;font-size:13px;color:#ffe3b0;
+  text-shadow:0 1px 0 rgba(20,12,5,.8)}
+.obj-row{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.ch-chip{font-family:"Zilla Slab",Georgia,serif;font-size:12.5px;font-weight:600;cursor:pointer;
+  padding:3px 10px 4px;border-radius:5px 9px 6px 10px/8px 6px 9px 6px;color:var(--parchment);
+  background:rgba(20,12,5,.42);border:1px solid rgba(243,229,195,.4);transition:all .3s}
+.ch-chip:hover{color:var(--cream);border-color:rgba(243,229,195,.8)}
+.ch-chip.on{background:linear-gradient(175deg,#f7ead0,#ecd9ae);color:var(--ink);border-color:transparent}
+.ch-chip.done{color:var(--amber)}
+.ch-chip:focus-visible{outline:2px dashed var(--teal-bright);outline-offset:2px}
+#requests{display:flex;flex-direction:column;gap:6px;margin:8px auto 0;width:302px;max-width:100%}
+.req{position:relative;text-align:left;cursor:pointer;width:100%;
+  font-family:"Zilla Slab",Georgia,serif;padding:8px 14px 9px 16px;
+  background:linear-gradient(175deg,#f7ead0,#ecd9ae);color:var(--ink);
+  border:1px solid rgba(90,64,32,.55);border-radius:3px 10px 4px 11px/9px 4px 10px 4px;
+  box-shadow:0 8px 20px rgba(5,12,9,.42),inset 0 1px 0 rgba(255,255,255,.7);
+  transform:rotate(var(--tilt,-.6deg));transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.req:nth-child(2){--tilt:.7deg}
+.req:hover{transform:rotate(0deg) translateY(-2px)}
+.req:focus-visible{outline:2px dashed var(--teal-deep);outline-offset:2px}
+.req::before{content:"";position:absolute;left:50%;top:-6px;width:11px;height:11px;margin-left:-5px;
+  border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 36% 30%,#ffeec2,#d9b878 55%,#96702f);
+  box-shadow:0 2px 4px rgba(5,12,9,.5)}
+.req .req-who{font-size:12.5px;font-style:italic;color:var(--teal-deep)}
+.req .req-text{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.req .req-bar{display:block;height:6px;margin-top:5px;border-radius:3px;overflow:hidden;
+  background:rgba(90,64,32,.28)}
+.req .req-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2e8f83,#57b8a4);
+  transition:width .6s}
+.req.done{opacity:.75}
+.tool.locked{filter:grayscale(.85) brightness(.62)}
+.tool.locked .lbl{opacity:.75}
+.tool .lock-cost{position:absolute;top:5px;right:6px;font-size:11px;font-weight:600;color:var(--amber);
+  text-shadow:0 1px 0 rgba(20,12,5,.9);display:none}
+.tool.locked .lock-cost{display:block}
+.tool.just-unlocked{animation:tagSwing .85s cubic-bezier(.22,1,.36,1)}
+.tool[data-tool="freelook"] .lbl{font-size:13px;white-space:nowrap}
+.obj-tag{transition:padding .5s}
+.obj-tag.compact{padding:7px 16px 8px}
+.obj-tag.compact #objTitle{font-size:19px}
+.obj-tag.compact #objText,.obj-tag.compact .obj-row{display:none}
+.obj-tag.compact #forecast{margin-top:4px}
+/* free look: panels step aside so the meadow fills the frame */
+#objective,#households,#valleyTags,#title,#flowState{transition:opacity .6s}
+body.freelook #objective,body.freelook #households,body.freelook #valleyTags,
+body.freelook #title,body.freelook #flowState{opacity:0;pointer-events:none}
+@media (max-width:980px){
+  .tool{width:44px;font-size:12px}.tool svg{width:20px;height:20px}
+  #sluice{width:122px}#brushPlank{width:106px}
+  .discs .tool{width:42px}
+  .plank label{font-size:13px}
+  #bar{gap:5px}
+}
+.tags .tool:nth-child(6){--tilt:1.6deg;--i:5}.tags .tool:nth-child(7){--tilt:-2deg;--i:6}
+.tags .tool:nth-child(8){--tilt:1.2deg;--i:7}.tags .tool:nth-child(9){--tilt:-1.4deg;--i:8}
+@media (max-width:1080px){#objective{width:322px}#objTitle{font-size:21px}
+  .tool[data-tool="freelook"] .lbl{font-size:11.5px}}
+@media (max-width:760px){
+  #objective{top:calc(88px + env(safe-area-inset-top,0px));width:calc(100vw - 20px)}
+  .obj-tag{padding:8px 14px 9px}
+  #objTitle{font-size:19px}#objText{font-size:13px}
+  #requests .req:nth-child(2){display:none}
+  .req .req-text{font-size:13.5px}
+  .tags{flex-wrap:wrap}
+  .tags .tool{flex:1 1 19%;max-width:none}
+  #hint{bottom:calc(248px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #households{bottom:calc(292px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (prefers-reduced-motion:reduce){.req{transition:none}}
+
 @media (prefers-reduced-motion:reduce){
   #title,.tool,.plank{animation:none}
   #title .sign::after,#flowState .tide,.tool.on::after{animation:none}
@@ -352,7 +439,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
 <div class="hud" id="title">
   <div class="sign wood">
     <h1>Head<span class="drop">waters</span></h1>
-    <div class="ribbon"><em>Keep the spring.</em> Dig, dam, mind the flood.</div>
+    <div class="ribbon"><em>Keep the spring.</em> Help the neighbours, mind the flood.</div>
   </div>
 </div>
 <div class="hud" id="flowState">
@@ -360,18 +447,29 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
   <div class="tide"></div>
   <div id="flowSub"></div>
   <div><span id="warnTag" class="wood">mind the flood</span></div>
-  <div><span id="buildStamp" class="wood">BUILD R5.1</span></div>
+  <div><span id="buildStamp" class="wood">BUILD R8</span></div>
 </div>
 
 <div class="hud" id="chapter">
   <div class="sign wood">
     <div class="ch-kicker">chapter one</div>
-    <h2>Three Thirsts</h2>
-    <div class="ch-sub">three burrows, three crops, one spring</div>
+    <h2>Spring Melt</h2>
+    <div class="ch-sub">meltwater everywhere, keep the burrows dry</div>
   </div>
 </div>
 <div class="hud" id="households" role="group" aria-label="Households"></div>
 <div class="hud" id="valleyTags" role="group" aria-label="Mill, reservoir and valley goals"></div>
+<div class="hud" id="objective" role="group" aria-label="Chapter objective">
+  <div class="obj-tag wood">
+    <div class="obj-top"><span id="objKicker">chapter one</span><span id="objStars" title="Stars earned helping the valley">★ 0</span></div>
+    <div id="objTitle">Spring Melt</div>
+    <div id="objText">Keep every doorstep dry while the melt runs.</div>
+    <div class="obj-bar"><span id="objFill"></span></div>
+    <div id="forecast">forecast: calm over the valley</div>
+    <div class="obj-row" id="chapterRow" role="group" aria-label="Chapters"></div>
+  </div>
+  <div id="requests" role="group" aria-label="Neighbour requests"></div>
+</div>
 <div class="hud wood" id="hint">
   <b>Dig</b> a channel and watch the spring find it. Right-drag orbits, scroll zooms.
 </div>
@@ -388,6 +486,14 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 19.6 3.5 12.2 7.8 5.3l6.9-1.4 5.6 5.5-1.5 10.2Z"/><path d="M7.8 5.3 11 11l9.3-1.6M11 11l-.9 8.6" fill="none" stroke="rgba(30,19,9,.6)" stroke-width="1.2"/></svg><span class="lbl">Rock</span></button>
     <button class="tool wood" data-tool="log" aria-pressed="false" title="Lay a log dam (5)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-13 12 12)"><path d="M6.4 6.2h13a2.9 2.9 0 0 1 0 5.8h-13Z"/><path d="M6.4 12.6h13.8a2.9 2.9 0 0 1 0 5.8H6.4Z"/><circle cx="6.4" cy="9.1" r="2.9"/><circle cx="6.4" cy="15.5" r="2.9"/><circle cx="6.4" cy="9.1" r="1.7" fill="none" stroke="rgba(30,19,9,.65)" stroke-width="1"/><circle cx="6.4" cy="15.5" r="1.7" fill="none" stroke="rgba(30,19,9,.65)" stroke-width="1"/><circle cx="6.4" cy="9.1" r=".55" fill="rgba(30,19,9,.65)"/><circle cx="6.4" cy="15.5" r=".55" fill="rgba(30,19,9,.65)"/></g></svg><span class="lbl">Log</span></button>
+    <button class="tool wood locked" data-tool="gate" aria-pressed="false" title="Sluice gate, earn 5 stars (6)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 3.4h2.5v17.2H4.2Zm13.1 0h2.5v17.2h-2.5Z"/><path d="M6.7 9.2h10.6v2.3H6.7Zm0 3.6h10.6v2.3H6.7Zm0 3.6h10.6v2.3H6.7Z"/><circle cx="12" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v5.4M9.3 5.2h5.4" stroke="currentColor" stroke-width="1.5"/></svg><span class="lbl">Gate</span><span class="lock-cost">5★</span></button>
+    <button class="tool wood locked" data-tool="sand" aria-pressed="false" title="Sandbag wall, earn 2 stars (7)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.4" cy="18.6" rx="4.4" ry="2.5"/><ellipse cx="14.6" cy="18.6" rx="4.4" ry="2.5"/><ellipse cx="10.5" cy="13.9" rx="4.4" ry="2.5"/><ellipse cx="6.8" cy="9.2" rx="3.9" ry="2.3"/><ellipse cx="14.2" cy="9.2" rx="3.9" ry="2.3"/><path d="M4.6 18.6h3.6M12.8 18.6h3.6M8.7 13.9h3.6" stroke="rgba(30,19,9,.55)" stroke-width="1.1"/></svg><span class="lbl">Sand</span><span class="lock-cost">2★</span></button>
+    <button class="tool wood locked" data-tool="aqua" aria-pressed="false" title="Wooden aqueduct, earn 9 stars (8)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 6.2h20.4v3.1H1.8Z"/><path d="M1.8 6.2h20.4v1.3H1.8Z" fill="#8fe0cd"/><path d="M4.4 9.3h2.1v11.3H4.4Zm5.9 0h2.1v11.3h-2.1Zm5.9 0h2.1v11.3h-2.1Z"/><path d="M4.4 15.2l8-4.4v2l-8 4.4Zm13.9 0-5.9-3.3v2l5.9 3.3Z"/></svg><span class="lbl">Aqua</span><span class="lock-cost">9★</span></button>
+    <button class="tool wood" data-tool="freelook" aria-pressed="false" title="Free look camera (F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 13.2c3-6 6.5-8.2 10-8.2s7 2.2 10 8.2c-3 6-6.5 8.2-10 8.2S5 19.2 2 13.2Zm10 3.7a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4Z"/><path d="M4.5 4.6 7 6.8M19.5 4.6 17 6.8M12 2.6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span class="lbl">Free look</span></button>
   </div>
   <div class="plank wood" id="sluice">
     <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 4.3 5.4 7.3 5.4 10a5.4 5.4 0 1 1-10.8 0c0-2.7 2-5.7 5.4-10Z"/></svg>Spring flow <output id="flowOut">gentle</output></label>
@@ -406,7 +512,7 @@ input[type=range]:focus-visible{outline:2px dashed var(--teal-bright);outline-of
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.4a7.6 7.6 0 1 1-7.2 5l2.3.8A5.3 5.3 0 1 0 12 6.7v3.6L7.4 5.7 12 1.4Z"/></svg><span class="lbl">Reset</span></button>
   </div>
 </div>
-<div class="hud" id="credits">Every visible asset generated in Blender · stream, rain and bird recordings CC0 · mill creak synthesized · Zilla Slab OFL</div>
+<div class="hud" id="credits">Every visible asset generated in Blender · stream, rain and bird recordings CC0 · mill wheel and wind synthesized · Zilla Slab OFL</div>
 <div id="err"></div>
 
 <script>
@@ -433,7 +539,11 @@ window.addEventListener("error",function(e){
     dig:'Drag to <b>dig</b> a channel. Watch the spring find it.<span class="key">2</span>',
     raise:'Drag to <b>raise</b> earth and dam the flow.<span class="key">3</span>',
     rock:'Click to drop a <b>boulder</b> in the stream.<span class="key">4</span>',
-    log:'Click to lay a <b>log</b> across the current.<span class="key">5</span>'
+    log:'Click to lay a <b>log</b> across the current.<span class="key">5</span>',
+    gate:'Click to set a <b>sluice gate</b>. Click it again to close, open, half. X lifts it out.<span class="key">6</span>',
+    sand:'Click to stack a <b>sandbag wall</b>. It seeps under pressure. Click it again to lift it.<span class="key">7</span>',
+    aqua:'Click to raise an <b>aqueduct</b> carrying water along its trough. Click it again to take it down.<span class="key">8</span>',
+    freelook:'<b>Free look.</b> Drag to look, WASD to wander, Q and E sink and rise, Shift hurries. F or the tag returns.<span class="key">F</span>'
   };
   function showHint(html,nearEl,holdMs){
     hint.innerHTML=html;
@@ -549,7 +659,7 @@ window.addEventListener("DOMContentLoaded",function(){
   // never wait on simulation warmup, terrain building or shader compiles
   window.__patchSpots=[[-8.4,12.4,4.6],[-12.4,14.8,5.2],[11.6,-3.0,4.6],[15.4,-4.8,5.2],[-12.0,-13.6,4.6],[-15.8,-16.0,5.2],[10.6,5.0,5.6],[7.7,5.0,3.4],[4.2,14.6,3.2]];
   var files=["assets/three.min.js","assets/hw-1-sim.js","assets/hw-2-scene.js",
-             "assets/hw-3-water.js","assets/hw-5-play.js","assets/hw-4-dress.js","assets/hw-6-thirsts.js","assets/hw-7-mill.js","assets/hw-8-seasons.js"]
+             "assets/hw-3-water.js","assets/hw-5-play.js","assets/hw-4-dress.js","assets/hw-6-thirsts.js","assets/hw-7-mill.js","assets/hw-8-seasons.js","assets/hw-9-game.js"]
              .map(function(f){return window.hwAsset(f);});
   var i=0;
   function next(){

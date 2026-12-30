@@ -242,21 +242,135 @@ function sampleReservoir(){
     RESERVOIR.fill<RESERVOIR.band[0]?"thirsty, send it more":"full and restless";
 }
 
-// ---------- mill creak: layered synthesis, labelled as such ----------
-var creakPhase=0;
-function creak(strength){
-  if(typeof audio==="undefined"||!audio||!soundOn)return;
+// ---------- mill sound: locked to the wheel, spatialised ----------
+// Paddle splashes fire on actual paddle passes (12 paddles, phase from
+// MILL.angle), so rhythm can never drift from the visible wheel.
+// Splash volume and brightness follow sim discharge and race depth;
+// creak pitch and rate follow angular velocity and load; a starved
+// wheel drips and trickles; a racing wheel churns and hisses; a
+// stopped wheel is silent. The whole chain sits behind a gain and
+// stereo panner driven by camera distance and bearing to the mill.
+// All wheel sound is synthesis, labelled as such in the credits;
+// stream, rain and birds are the CC0 recordings.
+var PADDLES=12;
+var wheelAudio=null;
+var wheelEvents={splash:0,creak:0,drip:0,times:[],splashHz:0};
+function ensureWheelAudio(){
+  if(wheelAudio||typeof audio==="undefined"||!audio)return wheelAudio;
+  var ctx=audio.ctx;
+  var gain=ctx.createGain();gain.gain.value=0;
+  var pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  if(pan){gain.connect(pan);pan.connect(audio.master);}
+  else gain.connect(audio.master);
+  // shared noise buffer for splashes, churn and hiss
+  var len=ctx.sampleRate*1.5,buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  var data=buf.getChannelData(0);
+  for(var i=0;i<len;i++)data[i]=Math.random()*2-1;
+  function noiseLoop(type,freq,q){
+    var src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
+    var f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    var g=ctx.createGain();g.gain.value=0;
+    src.connect(f);f.connect(g);g.connect(gain);src.start();
+    return {src:src,filter:f,gain:g};
+  }
+  wheelAudio={gain:gain,pan:pan,noise:buf,
+    churn:noiseLoop("lowpass",420,0.6),      // fuller churn at rush
+    hiss:noiseLoop("highpass",3200,0.7),     // spray hiss
+    trickle:noiseLoop("bandpass",1900,2.2)}; // starved dripping bed
+  return wheelAudio;
+}
+function wheelSpatial(){
+  // distance attenuation and stereo bearing from the live camera
+  var dx=MILL.wheelX-camera.position.x,dz=MILL.wheelZ-camera.position.z;
+  var dist=Math.hypot(dx,dz);
+  var att=clamp(9/(9+dist),0.06,1);
+  // camera right vector from its matrix
+  var right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  var toMill=new THREE.Vector3(dx,0,dz).normalize();
+  var pan=clamp(right.dot(toMill),-1,1)*clamp(1-dist/70,0.25,1);
+  return {dist:dist,att:att,pan:pan};
+}
+function paddleSplash(strength,brightness){
+  var wa=ensureWheelAudio();if(!wa||!soundOn)return;
+  var ctx=audio.ctx,t=ctx.currentTime;
+  var src=ctx.createBufferSource();src.buffer=wa.noise;
+  src.playbackRate.value=0.85+Math.random()*0.3;
+  var f=ctx.createBiquadFilter();f.type="bandpass";
+  f.frequency.value=650+brightness*1500+Math.random()*220;f.Q.value=0.9;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0.0008,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001,0.20*strength),t+0.018);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+0.16+strength*0.12);
+  src.connect(f);f.connect(g);g.connect(wa.gain);
+  src.start(t,Math.random()*1.1);src.stop(t+0.32);
+  wheelEvents.splash++;
+  var now=performance.now();
+  wheelEvents.times.push(now);
+  if(wheelEvents.times.length>8)wheelEvents.times.shift();
+  var n=wheelEvents.times.length;
+  if(n>1)wheelEvents.splashHz=(n-1)*1000/
+    Math.max(wheelEvents.times[n-1]-wheelEvents.times[0],1);
+}
+function wheelCreak(load,omega){
+  var wa=ensureWheelAudio();if(!wa||!soundOn)return;
   var ctx=audio.ctx,t=ctx.currentTime;
   var o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
   o.type="sawtooth";
-  o.frequency.setValueAtTime(96+Math.random()*22,t);
-  o.frequency.exponentialRampToValueAtTime(58,t+0.16);
-  f.type="lowpass";f.frequency.value=420;f.Q.value=6;
+  // groan pitch rises with load and speed, falls as the paddle unloads
+  var base=64+load*70+omega*16+Math.random()*10;
+  o.frequency.setValueAtTime(base,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(42,base*0.62),t+0.18);
+  f.type="lowpass";f.frequency.value=340+load*420;f.Q.value=7;
   g.gain.setValueAtTime(0.0008,t);
-  g.gain.exponentialRampToValueAtTime(0.028*strength,t+0.03);
-  g.gain.exponentialRampToValueAtTime(0.0008,t+0.2);
-  o.connect(f);f.connect(g);g.connect(audio.master);
-  o.start(t);o.stop(t+0.22);
+  g.gain.exponentialRampToValueAtTime(0.012+0.03*load,t+0.035);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+0.22);
+  o.connect(f);f.connect(g);g.connect(wa.gain);
+  o.start(t);o.stop(t+0.24);
+  wheelEvents.creak++;
+}
+function wheelDrip(){
+  var wa=ensureWheelAudio();if(!wa||!soundOn)return;
+  var ctx=audio.ctx,t=ctx.currentTime;
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(1150+Math.random()*500,t);
+  o.frequency.exponentialRampToValueAtTime(520,t+0.09);
+  g.gain.setValueAtTime(0.0008,t);
+  g.gain.exponentialRampToValueAtTime(0.028,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+0.13);
+  o.connect(g);g.connect(wa.gain);
+  o.start(t);o.stop(t+0.15);
+  wheelEvents.drip++;
+}
+var creakPhase=0,dripTimer=0;
+function updateWheelAudio(dt){
+  var wa=ensureWheelAudio();if(!wa)return;
+  var ctx=audio.ctx,t=ctx.currentTime;
+  var sp=wheelSpatial();
+  var load=clamp(MILL.flux*2.4,0,1);              // discharge load
+  var depthK=clamp(MILL.depth/0.35,0,1);
+  var moving=clamp(MILL.omega/0.5,0,1);
+  wa.gain.gain.setTargetAtTime(soundOn?sp.att:0,t,0.12);
+  if(wa.pan)wa.pan.pan.setTargetAtTime(sp.pan,t,0.12);
+  // continuous beds follow discharge, depth and speed, never a fixed loop
+  wa.churn.gain.gain.setTargetAtTime(0.16*load*depthK*moving,t,0.25);
+  wa.churn.filter.frequency.setTargetAtTime(300+load*700,t,0.3);
+  wa.hiss.gain.gain.setTargetAtTime(
+    0.09*clamp((MILL.omega-1.15)/1.6,0,1)*depthK,t,0.2);
+  var starved=MILL.omega<0.45&&MILL.depth>0.015;
+  wa.trickle.gain.gain.setTargetAtTime(starved?0.035*depthK:0,t,0.4);
+  // drips off the paddles while starved, rate tied to slow rotation
+  if(starved&&soundOn){
+    dripTimer-=dt*(0.6+MILL.omega*3);
+    if(dripTimer<=0){dripTimer=0.7+Math.random()*0.9;wheelDrip();}
+  }
+  wheelAudio._state={dist:+sp.dist.toFixed(1),att:+sp.att.toFixed(3),
+    pan:+sp.pan.toFixed(3),load:+load.toFixed(3),
+    paddleHz:+(MILL.omega/(Math.PI*2)*PADDLES).toFixed(2),
+    splashHz:+wheelEvents.splashHz.toFixed(2),
+    churn:+(0.16*load*depthK*moving).toFixed(3),
+    hiss:+(0.09*clamp((MILL.omega-1.15)/1.6,0,1)*depthK).toFixed(3),
+    events:{splash:wheelEvents.splash,creak:wheelEvents.creak,drip:wheelEvents.drip}};
 }
 
 // ---------- harmony ----------
@@ -341,14 +455,21 @@ function millLoop(now){
     millAcc=0;
   }
   stepWheel(dt);
-  // creak once per paddle pass, spray when racing
-  var phase=Math.floor(MILL.angle/(Math.PI/6));
+  // one splash and groan per actual paddle pass: phase comes from
+  // MILL.angle itself, so sound and visible wheel cannot drift apart
+  var phase=Math.floor(MILL.angle/(Math.PI*2/PADDLES));
   if(phase!==creakPhase){
     creakPhase=phase;
-    if(MILL.omega>0.08)creak(clamp(MILL.omega,0.25,1.6));
+    if(MILL.omega>0.03&&MILL.depth>0.012){
+      var load=clamp(MILL.flux*2.4,0,1);
+      paddleSplash(clamp(0.25+load*0.9,0,1.15)*clamp(MILL.depth/0.3,0.15,1),
+                   clamp(MILL.flux*2.2+MILL.omega*0.18,0,1));
+      wheelCreak(load,MILL.omega);
+    }
     if(MILL.omega>1.25)
       splash(MILL.wheelX,MILL.raceBed+0.55,MILL.wheelZ+1.5,4);
   }
+  updateWheelAudio(dt);
   if(millWindowMat)millWindowMat.emissiveIntensity=1.9+Math.sin(time*2.1)*0.25;
   var wind=window.__wind||{x:0.8,z:0.35};
   millSmoke.forEach(function(s){
@@ -396,5 +517,19 @@ window.__mill={
   focus:function(){camGoal={tx:MILL.x-1.2,tz:MILL.z,ty:MILL.terrace+1.4,dist:25};},
   focusReservoir:function(){camGoal={tx:RESERVOIR.x,tz:RESERVOIR.z-2,ty:0.8,dist:34};},
   sample:function(){sampleWheel();sampleReservoir();updateHarmony(0.25);refreshValleyHUD();return this.state();},
-  stepWheel:function(dt){stepWheel(dt);return MILL.omega;}
+  stepWheel:function(dt){stepWheel(dt);return MILL.omega;},
+  audioState:function(){
+    var rms=null;
+    if(typeof audio!=="undefined"&&audio&&audio.analyser){
+      var buf=new Float32Array(audio.analyser.fftSize);
+      audio.analyser.getFloatTimeDomainData(buf);
+      var sum=0;for(var i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+      rms=+Math.sqrt(sum/buf.length).toFixed(4);
+    }
+    return {soundOn:(typeof soundOn!=="undefined"?soundOn:false),
+      ctxState:(typeof audio!=="undefined"&&audio)?audio.ctx.state:"none",
+      omega:+MILL.omega.toFixed(3),flux:+MILL.flux.toFixed(3),
+      depth:+MILL.depth.toFixed(3),rms:rms,
+      wheel:wheelAudio?wheelAudio._state:null};
+  }
 };
