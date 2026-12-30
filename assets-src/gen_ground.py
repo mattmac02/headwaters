@@ -8,7 +8,7 @@ import bpy, math, os, sys
 
 TEX = sys.argv[sys.argv.index("--") + 1]
 os.makedirs(TEX, exist_ok=True)
-SIZE = 1024
+SIZE = 2048
 
 def reset():
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
@@ -50,17 +50,17 @@ def build_material(mode):
     link(m, emit, 'Emission', out, 'Surface')
     coord = node(m, 'ShaderNodeTexCoord', -1200, 0)
 
-    patch = noise(m, -950, 350, 3.2, 5)          # meadow patchiness
-    clump = noise(m, -950, 80, 11.0, 6)          # grass clumps
-    blade = noise(m, -950, -190, 55.0, 4, 0.6)  # blade speckle
+    patch = noise(m, -950, 350, 3.2, 6)          # meadow patchiness
+    clump = noise(m, -950, 80, 15.0, 7)          # grass clumps
+    blade = noise(m, -950, -190, 85.0, 5, 0.62)  # blade speckle
     soiln = noise(m, -950, -450, 5.5, 6)         # worn soil
     for n in (patch, clump, blade, soiln):
         link(m, coord, 'UV', n, 'Vector')
     vor = node(m, 'ShaderNodeTexVoronoi', -950, -700)
-    vor.inputs['Scale'].default_value = 26.0
+    vor.inputs['Scale'].default_value = 42.0
     link(m, coord, 'UV', vor, 'Vector')
     peb = node(m, 'ShaderNodeTexVoronoi', -950, -950)
-    peb.inputs['Scale'].default_value = 14.0
+    peb.inputs['Scale'].default_value = 20.0
     link(m, coord, 'UV', peb, 'Vector')
 
     if mode == 'height':
@@ -96,12 +96,12 @@ def build_material(mode):
 
     # diffuse: deep meadow to fresh green by patch, clump shading,
     # straw flecks, soil wear, pale pebbles, blade speckle on top
-    meadow = ramp(m, -620, 350, [(0.22, (0.10, 0.20, 0.06, 1)),
-                                 (0.5, (0.18, 0.32, 0.11, 1)),
-                                 (0.78, (0.32, 0.46, 0.18, 1))])
+    meadow = ramp(m, -620, 350, [(0.2, (0.13, 0.27, 0.08, 1)),
+                                 (0.5, (0.24, 0.42, 0.15, 1)),
+                                 (0.78, (0.42, 0.58, 0.24, 1))])
     link(m, patch, 'Fac', meadow, 'Fac')
-    clumpshade = ramp(m, -620, 80, [(0.3, (0.55, 0.62, 0.5, 1)),
-                                    (0.72, (1.25, 1.3, 1.1, 1))])
+    clumpshade = ramp(m, -620, 80, [(0.28, (0.5, 0.58, 0.46, 1)),
+                                    (0.72, (1.35, 1.42, 1.16, 1))])
     link(m, clump, 'Fac', clumpshade, 'Fac')
     a = mixrgb(m, -300, 260, 'MULTIPLY', 0.85)
     link(m, meadow, 'Color', a, 1); link(m, clumpshade, 'Color', a, 2)
@@ -126,11 +126,18 @@ def build_material(mode):
     d = mixrgb(m, 420, 0)
     d.inputs[2].default_value = (0.52, 0.5, 0.45, 1)
     link(m, pebmask, 'Color', d, 0); link(m, c, 'Color', d, 1)
-    speckle = ramp(m, -380, -700, [(0.2, (0.6, 0.66, 0.58, 1)),
-                                   (0.8, (1.3, 1.35, 1.15, 1))])
+    # tiny meadow flower flecks where the voronoi cells pinch
+    fleckmask = ramp(m, -380, -950, [(0.0, (0.16, 0.16, 0.16, 1)),
+                                     (0.02, (0, 0, 0, 1))])
+    link(m, peb, 'Distance', fleckmask, 'Fac')
+    f = mixrgb(m, 540, 120)
+    f.inputs[2].default_value = (0.72, 0.64, 0.4, 1)
+    link(m, fleckmask, 'Color', f, 0); link(m, d, 'Color', f, 1)
+    speckle = ramp(m, -380, -700, [(0.18, (0.55, 0.62, 0.52, 1)),
+                                   (0.82, (1.45, 1.5, 1.24, 1))])
     link(m, vor, 'Distance', speckle, 'Fac')
     e = mixrgb(m, 650, 0, 'MULTIPLY', 0.5)
-    link(m, d, 'Color', e, 1); link(m, speckle, 'Color', e, 2)
+    link(m, f, 'Color', e, 1); link(m, speckle, 'Color', e, 2)
     link(m, e, 'Color', emit, 'Color')
     return m
 
@@ -150,53 +157,42 @@ def bake(material, filepath):
     scene.cycles.device = 'CPU'
     bpy.ops.object.bake(type='EMIT', use_clear=True)
     # crossfade a border band with the wrapped copy: seamless tile
+    import numpy as np
     w, h = img.size
-    px = list(img.pixels)
-    band = 90
-    out = list(px)
-    for y in range(h):
-        for x in range(w):
-            fx = min(x, w - 1 - x) / band
-            fy = min(y, h - 1 - y) / band
-            f = min(1.0, fx, fy)
-            if f >= 1.0:
-                continue
-            f = f * f * (3 - 2 * f)
-            i = (y * w + x) * 4
-            j = (((y + h // 2) % h) * w + ((x + w // 2) % w)) * 4
-            for k in range(3):
-                out[i + k] = px[j + k] * (1 - f) + px[i + k] * f
-    img.pixels = out
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    band = 160
+    fx = np.minimum(np.arange(w), w - 1 - np.arange(w)) / band
+    fy = np.minimum(np.arange(h), h - 1 - np.arange(h)) / band
+    f = np.minimum(1.0, np.minimum(fx[None, :], fy[:, None]))
+    f = f * f * (3 - 2 * f)
+    wrapped = np.roll(px, (h // 2, w // 2), axis=(0, 1))
+    out = wrapped * (1 - f[..., None]) + px * f[..., None]
+    img.pixels = out.reshape(-1).tolist()
     img.filepath_raw = filepath
     img.file_format = 'JPEG'
     img.save()
     bpy.data.images.remove(img)
     print("BAKED", filepath)
 
-def normal_from_height(height_path, normal_path, strength=2.6):
+def normal_from_height(height_path, normal_path, strength=3.2):
+    import numpy as np
     img = bpy.data.images.load(height_path)
     w, h = img.size
-    px = list(img.pixels)
-    def lum(x, y):
-        x %= w; y %= h
-        i = (y * w + x) * 4
-        return (px[i] + px[i + 1] + px[i + 2]) / 3
-    out = bpy.data.images.new("NormalBake", w, h, alpha=False)
-    opx = [0.0] * (w * h * 4)
-    for y in range(h):
-        for x in range(w):
-            dx = (lum(x + 1, y) - lum(x - 1, y)) * strength
-            dy = (lum(x, y + 1) - lum(x, y - 1)) * strength
-            inv = 1.0 / math.sqrt(dx * dx + dy * dy + 1.0)
-            i = (y * w + x) * 4
-            opx[i] = (-dx * inv) * 0.5 + 0.5
-            opx[i + 1] = (-dy * inv) * 0.5 + 0.5
-            opx[i + 2] = inv * 0.5 + 0.5
-            opx[i + 3] = 1.0
-    out.pixels = opx
-    out.filepath_raw = normal_path
-    out.file_format = 'JPEG'
-    out.save()
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    lum = px[..., :3].mean(axis=2)
+    dx = (np.roll(lum, -1, axis=1) - np.roll(lum, 1, axis=1)) * strength
+    dy = (np.roll(lum, -1, axis=0) - np.roll(lum, 1, axis=0)) * strength
+    inv = 1.0 / np.sqrt(dx * dx + dy * dy + 1.0)
+    out = np.empty((h, w, 4), dtype=np.float32)
+    out[..., 0] = (-dx * inv) * 0.5 + 0.5
+    out[..., 1] = (-dy * inv) * 0.5 + 0.5
+    out[..., 2] = inv * 0.5 + 0.5
+    out[..., 3] = 1.0
+    nimg = bpy.data.images.new("NormalBake", w, h, alpha=False)
+    nimg.pixels = out.reshape(-1).tolist()
+    nimg.filepath_raw = normal_path
+    nimg.file_format = 'JPEG'
+    nimg.save()
     print("NORMAL", normal_path)
 
 bake(build_material('diffuse'), os.path.join(TEX, "blender_ground_diff.jpg"))

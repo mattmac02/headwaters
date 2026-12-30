@@ -26,7 +26,7 @@ procedural primitive stand-ins:
 - `models/bush.glb` (360 tris, berry bush, instanced)
 - `models/log.glb` (220 tris, moss and mushrooms; scatter and the
   log dam tool)
-- `models/grass.glb` (66 tris, blade tuft geometry, instanced, sway)
+- `models/grass.glb` (60 tris, wide blade tuft, instanced meadow, R5.1)
 - `models/flower.glb`, `models/reed.glb`, `models/stump.glb`
   (instanced valley and shoreline dressing)
 - `models/ridge.glb`, `models/apron.glb` (distant hills and meadow)
@@ -54,17 +54,22 @@ procedural primitive stand-ins:
   spring flow, light and dressing; winter keeps the stream running
   open and teal, no ice sheet.
 
-## Ground and grass (R4.5 quality pass, landed with R4)
+## Ground and grass (R5.1 meadow quality round)
 - `tex/blender_ground_diff.jpg`, `tex/blender_ground_nor.jpg`,
   `tex/blender_ground_rough.jpg`: multi-layer meadow PBR authored
-  as Blender procedural shaders and baked with Cycles at 1024
-  (`assets-src/gen_ground.py`), seamless wrap-blended. Slope,
-  height and sim-moisture masking in the terrain shader reads
-  rocky steep faces, wet mud banks, sand shore and worn paths.
-- `models/grass.glb`: 17-blade Blender clumps, instanced in the
-  thousands with per-instance tint, moisture colour, path
-  flattening, distance fade and a shared wind gust field that
-  also drives reeds, flowers, canopies, crops and smoke.
+  as Blender procedural shaders and baked with Cycles at 2048
+  (`assets-src/gen_ground.py`), seamless wrap-blended. The terrain
+  shader samples the bake at two scales to break tiling, and
+  slope, height and sim-moisture masking reads rocky steep faces,
+  wet mud banks, sand shore and soft-edged worn paths. A wind
+  sheen travels over the meadow with the shared gust field.
+- `models/grass.glb`: 15 wide tapered Blender blades per tuft
+  (60 tris, bright root-to-tip gradient), instanced about 8200
+  desktop, 4600 coarse pointer, 1700 low tier, clumped by noise
+  in the play valley with per-instance hue, moisture colour, path
+  flattening, distance falloff, backlit translucency and gust
+  silvering. The same gust field drives reeds, flowers,
+  canopies, crops and chimney smoke.
 
 ## Blender textures and environment (baked/rendered in Blender)
 Procedural shaders baked with Cycles in `assets-src/gen_textures.py`,

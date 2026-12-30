@@ -93,7 +93,7 @@ HOUSEHOLDS.forEach(function(H){
 // Blender 3D text converted to mesh, one GLB per crop.
 var soilLoader=new THREE.GLTFLoader();
 HOUSEHOLDS.forEach(function(H){
-  soilLoader.load(hwAsset("assets/models/soil.glb"),function(g){
+  soilLoader.load(hwAsset("assets/models/soil.glb"),function(g){fixVertexColors(g.scene);
     var root=g.scene;
     root.traverse(function(o){
       if(o.isMesh){
@@ -109,7 +109,7 @@ HOUSEHOLDS.forEach(function(H){
     root.rotation.y=H.yaw;
     H.group.add(root);
   },undefined,function(e){console.warn("soil",e);});
-  soilLoader.load(hwAsset("assets/models/sign-"+H.id+".glb"),function(g){
+  soilLoader.load(hwAsset("assets/models/sign-"+H.id+".glb"),function(g){fixVertexColors(g.scene);
     var root=g.scene;
     root.traverse(function(o){
       if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
@@ -128,7 +128,7 @@ var gltfLoader=new THREE.GLTFLoader();
 function loadGLB(name){
   return new Promise(function(resolve,reject){
     gltfLoader.load(hwAsset("assets/models/"+name+".glb"),
-      function(g){resolve(g.scene);},undefined,reject);
+      function(g){resolve(fixVertexColors(g.scene));},undefined,reject);
   });
 }
 function prepMeshes(root,shadow){
@@ -148,12 +148,13 @@ function instancedFrom(root,count,swayAmp){
       mat.onBeforeCompile=function(sh){
         sh.uniforms.uTime=grassUniforms.uTime;
         sh.uniforms.uWind=grassUniforms.uWind;
-        sh.vertexShader="uniform float uTime;uniform vec2 uWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",
+        sh.uniforms.uWindStrength=grassUniforms.uWindStrength;
+        sh.vertexShader="uniform float uTime;uniform vec2 uWind;uniform float uWindStrength;\n"+sh.vertexShader.replace("#include <begin_vertex>",
           "#include <begin_vertex>\n"+
           "#ifdef USE_INSTANCING\n"+
           " vec2 ipos=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);\n"+
           " float gph=dot(ipos,uWind)*0.32-uTime*2.3;\n"+
-          " float gust=(0.55+0.45*sin(gph))*(0.7+0.3*sin(gph*0.37+1.7));\n"+
+          " float gust=(0.16+pow(0.5+0.5*sin(gph),1.7)*1.05)*(0.65+0.35*sin(gph*0.37+1.7))*uWindStrength;\n"+
           " float bend=pow(max(position.y,0.0),1.6)*"+swayAmp.toFixed(3)+"*(gust+sin(uTime*2.7+ipos.x*2.1)*0.15);\n"+
           " transformed.x+=uWind.x*bend;transformed.z+=uWind.y*bend;\n"+
           "#endif");
@@ -198,7 +199,7 @@ HOUSEHOLDS.forEach(function(H){
   }).catch(function(e){console.warn(H.animal,e);});
 
   loadGLB(H.id==="carrots"?"carrot":H.id==="pumpkins"?"pumpkin":"wheat").then(function(root){
-    H.cropMeshes=instancedFrom(root,H.crops.length,0.05);
+    H.cropMeshes=instancedFrom(root,H.crops.length,0.11);
     H.cropMeshes.forEach(function(im){H.group.add(im);});
     updateCropInstances(H,true);
   }).catch(function(e){console.warn(H.id,e);});
@@ -476,7 +477,8 @@ function updateHousehold(H,dt,time){
   H.smoke.forEach(function(s){
     var t=(time*0.09+s.phase)%1;
     var wind=window.__wind||{x:0.8,z:0.35};
-    s.sp.position.set(chX+wind.x*t*3.2,H.terrace+3.15+t*2.6,chZ+wind.z*t*3.2);
+    var gustK=window.__gust?0.75+0.55*window.__gust(chX,chZ,time-t*4):1;
+    s.sp.position.set(chX+wind.x*t*3.2*gustK,H.terrace+3.15+t*2.6,chZ+wind.z*t*3.2*gustK);
     var sc=0.55+t*1.7;s.sp.scale.set(sc,sc,1);
     s.sp.material.opacity=0.2*(1-t)*(rainFade>0.5?0.4:1);
   });

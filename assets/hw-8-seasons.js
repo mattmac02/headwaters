@@ -39,7 +39,7 @@ var SEASONS=[
    state:"harvest light, rain risk",flow:34,rain:true,birds:0.07,wind:1.2,
    sun:0xffd9a8,sunBase:2.5,fog:0xd9c4a3,fogBase:0.0042,
    sky:{zen:[0.30,0.48,0.66],mid:[0.72,0.78,0.82],hor:[0.99,0.78,0.55]},
-   terrain:[1,1,1],grass:[1.2,0.95,0.6],bush:[1.55,0.78,0.42],pine:[1,1,1],
+   terrain:[1,1,1],grass:[0.98,1.0,0.8],bush:[1.55,0.78,0.42],pine:[1,1,1],
    crops:[
      {crop:"carrots",band:[0.26,0.72],soggy:0.13,scale:1.75,rows:7,cols:10},
      {crop:"pumpkins",band:[0.42,0.9],soggy:0.2,scale:1.6,rows:4,cols:6},
@@ -48,7 +48,7 @@ var SEASONS=[
    state:"quiet rest, low spring",flow:15,rain:false,birds:0.02,wind:0.7,
    sun:0xdfe8f5,sunBase:1.95,fog:0xcfd8e2,fogBase:0.006,
    sky:{zen:[0.36,0.5,0.68],mid:[0.78,0.84,0.9],hor:[0.92,0.88,0.82]},
-   terrain:[1.12,1.16,1.24],grass:[0.72,0.8,0.88],bush:[0.8,0.85,0.9],pine:[0.85,0.95,1.08],
+   terrain:[1.12,1.16,1.24],grass:[0.78,0.84,0.9],bush:[0.8,0.85,0.9],pine:[0.85,0.95,1.08],
    crops:[
      {crop:"cabbage",band:[0.18,0.55],soggy:0.1,scale:1.5,rows:5,cols:7},
      {crop:"wheat",band:[0.1,0.4],soggy:0.07,scale:1.4,rows:6,cols:10},
@@ -57,7 +57,7 @@ var SEASONS=[
    state:"meltwater abundance",flow:56,rain:false,birds:0.14,wind:1.15,
    sun:0xfff0d0,sunBase:2.6,fog:0xd8e4c8,fogBase:0.0038,
    sky:{zen:[0.28,0.52,0.72],mid:[0.7,0.82,0.86],hor:[0.98,0.85,0.62]},
-   terrain:[0.95,1.08,0.92],grass:[0.88,1.18,0.88],bush:[0.9,1.15,0.85],pine:[0.95,1.08,0.95],
+   terrain:[0.95,1.08,0.92],grass:[0.92,1.12,0.9],bush:[0.9,1.15,0.85],pine:[0.95,1.08,0.95],
    crops:[
      {crop:"peas",band:[0.3,0.75],soggy:0.12,scale:1.5,rows:5,cols:8},
      {crop:"cabbage",band:[0.35,0.8],soggy:0.16,scale:1.6,rows:4,cols:7},
@@ -66,7 +66,7 @@ var SEASONS=[
    state:"drought, mind every drop",flow:20,rain:false,birds:0.12,wind:0.85,
    sun:0xffe3b0,sunBase:2.85,fog:0xe4d3ac,fogBase:0.0034,
    sky:{zen:[0.24,0.5,0.74],mid:[0.68,0.8,0.86],hor:[1.0,0.8,0.52]},
-   terrain:[1.08,1.02,0.85],grass:[1.16,1.05,0.68],bush:[1.05,1.05,0.8],pine:[1,1.02,0.95],
+   terrain:[1.08,1.02,0.85],grass:[1.04,1.0,0.78],bush:[1.05,1.05,0.8],pine:[1,1.02,0.95],
    crops:[
      {crop:"tomatoes",band:[0.38,0.85],soggy:0.14,scale:1.45,rows:5,cols:7},
      {crop:"carrots",band:[0.3,0.7],soggy:0.12,scale:1.6,rows:6,cols:9},
@@ -169,7 +169,7 @@ function applyCrop(H,spec){
   H.cropMeshes=[];
   var root=cropRoots[spec.crop];
   if(root){
-    H.cropMeshes=instancedFrom(root,H.crops.length,0.05);
+    H.cropMeshes=instancedFrom(root,H.crops.length,0.11);
     H.cropMeshes.forEach(function(im){H.group.add(im);});
     updateCropInstances(H,true);
   }else{
@@ -180,7 +180,7 @@ function applyCrop(H,spec){
       if(cropRoots[spec.crop]&&H.cropId===spec.crop){
         clearInterval(iv);
         H.cropMeshes.forEach(function(im){H.group.remove(im);});
-        H.cropMeshes=instancedFrom(cropRoots[spec.crop],H.crops.length,0.05);
+        H.cropMeshes=instancedFrom(cropRoots[spec.crop],H.crops.length,0.11);
         H.cropMeshes.forEach(function(im){H.group.add(im);});
         updateCropInstances(H,true);
       }else if(tries>40)clearInterval(iv);
@@ -245,6 +245,7 @@ function applySeason(i,opts){
   snowMeshes.forEach(function(m){m.visible=S.id==="winter";});
   leafMeshes.forEach(function(m){m.visible=S.id==="autumn";});
   tintMaterials({GrassBlade:S.grass,LeafGreen:S.bush,PineGreen:S.pine});
+  if(window.__setGrassTint)window.__setGrassTint(S.grass);
   if(opts.quiet){
     sun.color.set(S.sun);scene.fog.color.set(S.fog);
     skyUniforms.uZen.value.setRGB(S.sky.zen[0],S.sky.zen[1],S.sky.zen[2]);

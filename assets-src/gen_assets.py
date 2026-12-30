@@ -32,7 +32,7 @@ LEAF   = mat("LeafGreen",  (0.20, 0.42, 0.14), 0.96)
 BERRY  = mat("BerryRed",   (0.62, 0.12, 0.10), 0.55)
 SHROOM = mat("ShroomRed",  (0.66, 0.20, 0.12), 0.7)
 CREAM  = mat("Cream",      (0.92, 0.86, 0.70), 0.85)
-GRASSM = mat("GrassBlade", (0.20, 0.38, 0.13), 0.97, double=True)
+GRASSM = mat("GrassBlade", (0.34, 0.55, 0.22), 0.97, double=True)
 RIDGE  = mat("RidgeHaze",  (0.30, 0.40, 0.32), 1.0)
 APRON  = mat("ApronMeadow",(0.42, 0.50, 0.30), 1.0)
 SOIL   = mat("SoilBrown",  (0.36, 0.24, 0.13), 0.97)
@@ -278,26 +278,31 @@ def blade_verts_faces(origin, angle, height, lean, width, segs=3):
     return verts, faces
 
 def build_grass():
+    # R5.1 meadow tuft: fewer, much wider tapered blades (2 segments,
+    # 60 tris a tuft) so thousands of instances stay cheap while the
+    # coverage reads lush. Bright root-to-tip gradient: roots match
+    # the ground meadow colour so gaps never read as dark sticks.
     reset()
     verts, faces, colors = [], [], []
     r = random.Random(1234)
-    for i in range(17):
-        a = r.uniform(0, math.tau); rad = r.uniform(0, 0.26)
+    for i in range(15):
+        a = r.uniform(0, math.tau); rad = r.uniform(0, 0.30)
         ox, oy = math.cos(a)*rad, math.sin(a)*rad
-        h = r.uniform(0.5, 0.85)
+        h = r.uniform(0.42, 0.78)
         bv, bf = blade_verts_faces((ox, oy), r.uniform(0, math.tau), h,
-                                   r.uniform(0.12, 0.38), 0.034)
+                                   r.uniform(0.10, 0.34),
+                                   r.uniform(0.052, 0.078), segs=2)
         base = len(verts)
         verts.extend(bv)
         faces.extend(tuple(base+j for j in f) for f in bf)
-        dry = r.random() > 0.85
-        hue = r.uniform(-0.06, 0.1)
-        for sgi in range(4):
-            t = sgi/3
+        dry = r.random() > 0.88
+        hue = r.uniform(-0.05, 0.09)
+        for sgi in range(3):
+            t = sgi/2
             if dry:
-                c = (1.0+0.5*t, 0.9+0.4*t, 0.45+0.15*t)
+                c = (1.05+0.45*t, 0.95+0.38*t, 0.5+0.18*t)
             else:
-                c = (0.58+0.55*t+hue, 0.82+0.6*t, 0.48+0.4*t)
+                c = (0.78+0.5*t+hue, 1.02+0.52*t, 0.6+0.3*t)
             colors.extend([c, c])
     o = custom_mesh("GrassTuft", verts, faces)
     finish(o, GRASSM)
@@ -410,12 +415,12 @@ def build_reed():
         ox, oy = math.cos(a)*rad, math.sin(a)*rad
         h = r.uniform(0.9, 1.35)
         bv, bf = blade_verts_faces((ox, oy), r.uniform(0, math.tau), h,
-                                   r.uniform(0.05, 0.2), 0.028)
+                                   r.uniform(0.05, 0.2), 0.042)
         base = len(verts); verts.extend(bv)
         faces.extend(tuple(base+j for j in f) for f in bf)
         for s in range(4):
             t = s/3
-            c = (0.5+0.4*t, 0.75+0.5*t, 0.5)
+            c = (0.72+0.42*t, 1.0+0.5*t, 0.58+0.2*t)
             colors.extend([c, c])
         if i % 3 == 0: heads.append((ox, oy, h))
     o = custom_mesh("ReedBlades", verts, faces)
@@ -438,11 +443,11 @@ def build_flower():
         a = r.uniform(0, math.tau); rad = r.uniform(0, 0.16)
         bv, bf = blade_verts_faces((math.cos(a)*rad, math.sin(a)*rad),
                                    r.uniform(0, math.tau), r.uniform(0.3, 0.45),
-                                   r.uniform(0.08, 0.2), 0.04)
+                                   r.uniform(0.08, 0.2), 0.055)
         base = len(verts); verts.extend(bv)
         faces.extend(tuple(base+j for j in f) for f in bf)
         for s in range(4):
-            t = s/3; c = (0.16+0.14*t, 0.34+0.2*t, 0.12+0.08*t)
+            t = s/3; c = (0.3+0.2*t, 0.55+0.3*t, 0.22+0.12*t)
             colors.extend([c, c])
     leaves = custom_mesh("FlowerLeaves", verts, faces)
     finish(leaves, PETAL)
@@ -753,7 +758,10 @@ def build_leafpile():
         objs.append(finish(d, LEAFPILE, smooth=True, vcolor=pile_vc))
     export("leafpile", objs)
 
-if "grass" in sys.argv:
+if "meadow" in sys.argv:
+    build_grass(); build_reed(); build_flower()
+    print("MEADOW DONE")
+elif "grass" in sys.argv:
     build_grass()
     print("GRASS DONE")
 elif "r45" in sys.argv:

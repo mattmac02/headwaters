@@ -84,7 +84,7 @@ all come out of the simulation, not scripts.
 
 ## Build
 
-Seasons, mill, reservoir and valley harmony, all-Blender assets, ground and grass quality pass. Static site, no build step. Open
+Seasons, mill, reservoir and valley harmony, all-Blender assets, R5.1 meadow: dense instanced grass with travelling wind gusts over a 2048 Blender-baked ground. Static site, no build step. Open
 `index.html` from any static host, or serve the folder locally. Every
 visible asset is generated in Blender; the generator scripts are in
 `assets-src/` and provenance is in `SOURCES.md`. Binary assets are

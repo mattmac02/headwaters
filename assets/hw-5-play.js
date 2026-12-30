@@ -503,7 +503,9 @@ function animate(){
     waterUniforms.uRain.value=rainFade;
     waterUniforms.uSpringQ.value=springQ;
     terrainUniforms.uTime.value=time;
+    terrainUniforms.uWindStrength.value=window.__wind?window.__wind.strength:1;
     if(typeof grassUniforms!=="undefined")grassUniforms.uTime.value=time;
+    if(window.__syncGrassEnv)window.__syncGrassEnv();
     updateSpray(dt);
     updateRain(dt);
     for(var m=0;m<mists.length;m++){
@@ -521,10 +523,12 @@ function animate(){
     if(!LOWPOWER&&waterUniforms.uRefract.value>0.5){
       water.visible=false;spray.visible=false;cursor.visible=cursorDot.visible=false;
       if(window.__rainPoints)window.__rainPoints.visible=false;
+      if(window.__grassMesh)window.__grassMesh.visible=false;
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene,camera);
       renderer.setRenderTarget(null);
       water.visible=true;spray.visible=true;
+      if(window.__grassMesh)window.__grassMesh.visible=true;
     }
     if(hoverPoint&&tool!=="look"&&!orbiting)
       cursor.visible=cursorDot.visible=true;
@@ -577,10 +581,12 @@ window.__headwaters={
   capture:function(){
     if(!LOWPOWER&&waterUniforms.uRefract.value>0.5){
       water.visible=false;
+      if(window.__grassMesh)window.__grassMesh.visible=false;
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene,camera);
       renderer.setRenderTarget(null);
       water.visible=true;
+      if(window.__grassMesh)window.__grassMesh.visible=true;
     }
     renderer.render(scene,camera);
     return renderer.domElement.toDataURL("image/png");
@@ -590,5 +596,5 @@ window.__headwaters={
   time:function(){return waterUniforms.uTime.value;},
   setCam:function(o){Object.assign(cam,o);applyCam();},
   grid:function(){return{d:d,h:h,wet:wet,velX:velX,velZ:velZ,N:N,CELL:CELL};},
-  stats:function(){return {build:window.HW_BUILD,draws:renderer.info.render.calls,tris:renderer.info.render.triangles,water:window.__hwWater,volume:totalVolume,flow:flowMetric,springQ:springQ,fps:fps,lowpower:LOWPOWER,perf:{frame:Math.round(perf.frame),sim:Math.round(perf.sim*10)/10,render:Math.round(perf.render),frames:perf.frames}};}
+  stats:function(){return {build:window.HW_BUILD,draws:renderer.info.render.calls,tris:renderer.info.render.triangles,water:window.__hwWater,volume:totalVolume,flow:flowMetric,springQ:springQ,fps:fps,lowpower:LOWPOWER,grass:window.__grassStats||null,perf:{frame:Math.round(perf.frame),sim:Math.round(perf.sim*10)/10,render:Math.round(perf.render),frames:perf.frames}};}
 };

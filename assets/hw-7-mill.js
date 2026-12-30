@@ -73,7 +73,7 @@ var wheelMesh=null,floatMesh=null,millWindowMat=null,millSmoke=[];
 var millLoader=new THREE.GLTFLoader();
 function loadMillGLB(name,fn){
   millLoader.load(hwAsset("assets/models/"+name+".glb"),
-    function(g){prepMeshes(g.scene);fn(g.scene);},
+    function(g){fixVertexColors(g.scene);prepMeshes(g.scene);fn(g.scene);},
     undefined,function(e){console.warn(name,e);});
 }
 loadMillGLB("mill",function(root){
@@ -353,8 +353,9 @@ function millLoop(now){
   var wind=window.__wind||{x:0.8,z:0.35};
   millSmoke.forEach(function(s){
     var t=(time*0.085+s.phase)%1;
-    s.sp.position.set(MILL.x+1.55+wind.x*t*3.4,MILL.terrace+5.7+t*2.8,
-      MILL.z-0.55+wind.z*t*3.4);
+    var gustK=window.__gust?0.75+0.55*window.__gust(MILL.x,MILL.z,time-t*4):1;
+    s.sp.position.set(MILL.x+1.55+wind.x*t*3.4*gustK,MILL.terrace+5.7+t*2.8,
+      MILL.z-0.55+wind.z*t*3.4*gustK);
     var sc=0.6+t*1.9;s.sp.scale.set(sc,sc,1);
     s.sp.material.opacity=0.18*(1-t)*(rainFade>0.5?0.4:1);
   });
